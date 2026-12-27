@@ -1,11 +1,35 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T05:25:18.410Z",
-  "saved": {},
+  "updatedAt": "2026-12-27T06:19:19.510Z",
+  "saved": {
+    "bili:BV1pXm2zgEr9": {
+      "key": "bili:BV1pXm2zgEr9",
+      "platform": "bilibili",
+      "id": "BV1pXm2zgEr9",
+      "title": "多头之神能否赐我一个大结果呢",
+      "url": "https://www.bilibili.com/video/BV1pXm2zgEr9/",
+      "creatorId": "bili:263155",
+      "creatorName": "树隐",
+      "publishedAt": "2026-12-16T03:24:40.000Z",
+      "publishedTs": 1797391480000,
+      "durationSec": 37,
+      "savedAt": "2026-12-27T06:19:19.509Z",
+      "bytes": 7926679,
+      "telegram": [
+        {
+          "part": 1,
+          "messageId": 3,
+          "url": "https://t.me/c/5964991906/3",
+          "bytes": 7926679
+        }
+      ],
+      "recovered": true
+    }
+  },
   "failures": {},
   "creators": {
     "bili:263155": {
-      "lastError": "B 站风控 412：匿名访问被拒；请在 GitHub Actions Secrets 配置 BILI_COOKIE（浏览器登录后的 Cookie 字符串）后重试"
+      "lastError": null
     }
   }
 }
