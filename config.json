@@ -1,0 +1,15 @@
+{
+  "telegram": {
+    "channelId": "5964991906",
+    "title": "workbench-video"
+  },
+  "maxVideosPerRun": 2,
+  "maxHeight": 1080,
+  "maxUploadBytes": 1992294400,
+  "maxAttempts": 5,
+  "recentMessagesToScan": 300,
+  "timezone": "Asia/Shanghai",
+  "statusBranch": "status",
+  "recentSavedCount": 3,
+  "historyDays": 7
+}

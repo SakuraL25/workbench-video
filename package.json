@@ -1,0 +1,15 @@
+{
+  "name": "workbench-video",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "telegram": "2.26.16"
+  },
+  "scripts": {
+    "run": "node src/run.mjs",
+    "check": "node --check src/run.mjs && node --check src/util.mjs && node --check src/bilibili.mjs && node --check src/youtube.mjs && node --check src/telegram.mjs"
+  }
+}
