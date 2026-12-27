@@ -12,6 +12,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -32,24 +35,54 @@ jobs:
         run: |
           echo "$YT_COOKIES_B64" | base64 -d > yt-cookies.txt
           wc -l yt-cookies.txt
-      - name: Probe videos
+          grep -c "SESSDATA|SID" yt-cookies.txt || true
+      - name: Diagnose
         run: |
           set +e
           : > report.txt
-          for vid in aircAruvnKk kJQP7kiw5Fk jNQXAC9IVRw aqz-KE-bpKQ 9bZkp7q19f0; do
-            for client in default web; do
-              echo "=== vid=$vid client=$client" >> report.txt
-              if [ "$client" = "default" ]; then
-                yt-dlp --no-warnings --cookies yt-cookies.txt -F "https://www.youtube.com/watch?v=$vid" > "log.txt" 2>&1
-              else
-                yt-dlp --no-warnings --cookies yt-cookies.txt --extractor-args "youtube:player_client=web" -F "https://www.youtube.com/watch?v=$vid" > "log.txt" 2>&1
-              fi
-              echo "rc=$?" >> report.txt
-              grep -cE "^[0-9]+ +(mp4|webm)" "log.txt" | sed 's/^/videoFormats=/' >> report.txt
-              grep -E "ERROR|WARNING" "log.txt" | head -2 >> report.txt
-              echo "" >> report.txt
-            done
-          done
+          echo "=== yt-dlp verbose (web client + pot)" >> report.txt
+          yt-dlp -v --cookies yt-cookies.txt --extractor-args "youtube:player_client=web" -F "https://www.youtube.com/watch?v=aircAruvnKk" > log1.txt 2>&1
+          grep -iE "logged in|cookies|Sign in|playability|pot|visitor" log1.txt | head -12 >> report.txt
+          grep -E "^[0-9]+ +(mp4|webm)" log1.txt | head -4 >> report.txt
+          echo "" >> report.txt
+          echo "=== direct player API with cookie + pot" >> report.txt
+          node -e "
+const fs = require('fs');
+const jar = {};
+for (const line of fs.readFileSync('yt-cookies.txt','utf8').split(/\r?\n/)) {
+  if (!line || line.startsWith('#')) continue;
+  const p = line.split('\t');
+  if (p.length >= 7 && p[5] && p[6]) jar[p[5]] = p[6];
+}
+const cookie = Object.entries(jar).map(([k,v]) => k + '=' + v).join('; ');
+const vd = jar.VISITOR_INFO1_LIVE || '';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+(async () => {
+  try {
+    const r = await fetch('http://127.0.0.1:4416/get_pot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content_binding: 'AAAA', id: '1' }) });
+    const j = await r.json().catch(() => ({}));
+    console.log('potStatus=' + r.status + ' hasToken=' + !!j.token);
+    const token = j.token || '';
+    const body = {
+      context: { client: { clientName: 'WEB', clientVersion: '2.20240101.00.00', hl: 'en', gl: 'US', visitorData: vd }, user: { lockedSafetyMode: false }, request: { useSsl: true } },
+      videoId: 'aircAruvnKk',
+      contentCheckOk: true,
+      racyCheckOk: true,
+      serviceIntegrityDimensions: { poToken: token ? { pot: token } : undefined },
+    };
+    const r2 = await fetch('https://www.youtube.com/youtubei/v1/player?key=AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'User-Agent': UA, Cookie: cookie, 'X-Goog-Visitor-Id': vd, 'Origin': 'https://www.youtube.com' },
+      body: JSON.stringify(body),
+    });
+    const j2 = await r2.json();
+    const sd = j2.streamingData || {};
+    console.log('player http=' + r2.status + ' status=' + (j2.playabilityStatus && j2.playabilityStatus.status) + ' reason=' + String(j2.playabilityStatus && j2.playabilityStatus.reason || '').slice(0,150) + ' formats=' + ((sd.formats||[]).length + (sd.adaptiveFormats||[]).length));
+    console.log('accountName=' + String(j2.videoDetails && j2.videoDetails.author || ''));
+  } catch (e) { console.log('ERR ' + String(e.message).slice(0,160)); }
+})();
+" >> report.txt 2>&1
+          cat report.txt
       - name: Publish report
         env:
           GH_TOKEN: ${{ github.token }}
