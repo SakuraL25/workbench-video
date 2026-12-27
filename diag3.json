@@ -1,0 +1,26 @@
+{
+ "at": "2026-12-27T05:46:06.433Z",
+ "steps": [
+  {
+   "name": "jina-view",
+   "status": 200,
+   "head": "{\"code\":0,\"message\":\"OK\",\"ttl\":1,\"data\":{\"bvid\":\"BV1pXm2zgEr9\",\"aid\":117793840241511,\"videos\":1,\"tid\":207,\"tid_v2\":2027,\"tname\":\"\",\"tname_v2\":\"\",\"copyright\":1,\"pic\":\"http://i0.hdslb.com/bfs/archive/d6a4ac50d81755d39a1892bd2b517aae8cb11621.jpg\",\"title\":\"多头之神能否赐我一个大结果呢\",\"pubdate\":1797391480,\"ctime\":1797391480,\"desc\":\"\",\"desc_v2\":null,\"state\":0,\"duration\":37,\"rights\":{\"bp\":0,\"elec\":0,\"download\":1,\"mo"
+  },
+  {
+   "name": "cid",
+   "cid": 44490493241
+  },
+  {
+   "name": "jina-playurl",
+   "status": 200,
+   "head": "{\"code\":-400,\"message\":\"请求错误\",\"ttl\":1}"
+  },
+  {
+   "name": "playurl-fields",
+   "code": -400,
+   "hasDash": false,
+   "durl": false,
+   "baseHost": null
+  }
+ ]
+}
