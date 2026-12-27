@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T06:19:19.510Z",
+  "updatedAt": "2026-12-27T12:16:49.902Z",
   "saved": {
     "bili:BV1pXm2zgEr9": {
       "key": "bili:BV1pXm2zgEr9",
@@ -21,6 +21,29 @@
           "messageId": 3,
           "url": "https://t.me/c/5964991906/3",
           "bytes": 7926679
+        }
+      ],
+      "recovered": true
+    },
+    "yt:aircAruvnKk": {
+      "key": "yt:aircAruvnKk",
+      "platform": "youtube",
+      "id": "aircAruvnKk",
+      "title": "But what is a neural network? | Deep learning chapter 1",
+      "url": "https://www.youtube.com/watch?v=aircAruvnKk",
+      "creatorId": "yt:manual",
+      "creatorName": "3Blue1Brown",
+      "publishedAt": null,
+      "publishedTs": null,
+      "durationSec": null,
+      "savedAt": "2026-12-27T12:16:49.901Z",
+      "bytes": 716652,
+      "telegram": [
+        {
+          "part": 1,
+          "messageId": 4,
+          "url": "https://t.me/c/5964991906/4",
+          "bytes": 716652
         }
       ],
       "recovered": true
