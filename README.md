@@ -7,8 +7,8 @@
 ## 工作方式
 
 - 每 30 分钟跑一次 src/run.mjs
-- B 站：WBI 签名列表接口 + 登录 cookie（BILI_COOKIE），yt-dlp 带 cookie 下载，最高 1080p —— **已跑通**
-- YouTube：频道 RSS 检测新视频（不需要 cookie）；**云端下载受限**，见下方说明；下载失败时会自动降级为「仅记录」（把标题+链接存进频道，不丢线索）
+- B 站：WBI 签名列表接口 + 登录 cookie（BILI_COOKIE），yt-dlp 带 cookie 下载，最高 1080p
+- YouTube：**真实 Chromium 取流**（Playwright 打开 watch 页 → 拿到 playerResponse → 浏览器自己把媒体分片拉下来），2026-12-27 实测 runner 上 playability=OK、65 个格式、实际下载 3.6MB
 - 超过约 1.9GB 的视频用 ffmpeg 无损分段，保证每段小于 Telegram 免费账号 2GB 单文件上限
 - 用 gramjs 和账号 session 上传到私密频道；上传前扫描最近消息去重，支持分段续传
 - 状态写到 status 分支（每次运行强制更新），工作台通过 /api/info/archive 读取
@@ -37,31 +37,26 @@ YouTube 用 platform: "youtube" + channelId（UC 开头）。since 用 YYYY-MM-D
 | TG_API_ID / TG_API_HASH | Telegram 账号凭据 |
 | TG_SESSION | gramjs StringSession（等同账号登录态，泄露后请在 Telegram 设置里终止其他登录） |
 | BILI_COOKIE | B 站 Cookie 字符串（含 SESSDATA、bili_jct、DedeUserID）。没有它 GitHub 机房 IP 会被 B 站风控（-352/412） |
-| YT_COOKIES_B64 | YouTube cookies.txt 的 base64（已配置） |
-| YT_PROXY | 可选。YouTube 下载的出口代理（http:// 或 socks5://），需要**住宅 IP**；机房 IP 取不到流 |
+| YT_COOKIES_B64 | YouTube cookies.txt 的 base64（.youtube.com + .google.com + .google.com.hk 的完整登录态） |
+| YT_PROXY | 可选。YouTube 取流的出口代理（http:// 或 socks5://）；出口 IP 被 YouTube 标记时需要换 |
 | TG_CHANNEL | 可选，默认 5964991906 |
 
-## YouTube 云端下载的实测结论（2026-12-27）
+## YouTube 取流的坑（2026-12-27 实测）
 
-已逐项排除：
+yt-dlp 在 YouTube 上会只拿到 storyboard（缩略图），报 No player URL available / No video formats found。逐项排查后确认：
 
-- 不是 cookie 问题：登录 cookie 完整（.youtube.com 的 SID / __Secure-3PSID / LOGIN_INFO / PREF 齐全），带 cookie 时不再报 "Sign in to confirm you're not a bot" 的匿名提示，但 player API 仍返回 LOGIN_REQUIRED
-- 不是缺 PO token：Actions 里起了 bgutil-ytdlp-pot-provider（Docker 镜像），日志确认生成了 gvs PO Token
-- 不是 visitor data 不匹配：把 cookie 里的 VISITOR_INFO1_LIVE 显式作为 visitor_data 传入，仍然无效
-- 不是客户端问题：web / web_creator / web_embedded / mweb / tv / ios / android_vr / tv_simply 全部试过，只返回 storyboard
-- 不是「假浏览器」问题：runner 上装 Playwright + Chromium + 注入 cookie，页面标题正常渲染，但 player API 同样 LOGIN_REQUIRED
-- 不是本机 IP 问题：本机直连被墙（走代理），走代理同样失败
-- 不是节点问题：Clash 里切过 14+ 节点（含香港原生 IP、��湾、日本、美国），出口 IP 全被 YouTube 标记
+- 不是 cookie 问题：带完整登录 cookie 后不再报匿名提示
+- 不是缺 PO token：bgutil-ytdlp-pot-provider 能生成 gvs token，但 yt-dlp 仍然拿不到流
+- 不是 visitor data / 客户端问题：web、web_creator、web_embedded、mweb、tv、ios、android_vr、tv_simply 全试过
+- 不是「假浏览器」问题：runner 上 Playwright + Chromium 打开 watch 页，标题正常渲染，但 player API 返回 LOGIN_REQUIRED
 
-根因：YouTube 现在要求「**真实浏览器会话 + 住宅出口 IP**」这一组合才给音视频流；所有可用的出口（GitHub 机房 IP、机场的 AWS 出口）都在黑名单里。
+最终解法是**不用 yt-dlp，改用真实浏览器**：
 
-可行做法：
+1. Playwright 启动 Chromium，注入完整 cookie（77 条，含 .google.com.hk / .google.com.sg）
+2. 打开 watch 页，页面自己拿到 playerResponse（playability=OK、65 个格式）
+3. 监听 response 事件，把 googlevideo 的媒体分片直接落盘
 
-1. 配 YT_PROXY 指向一个住宅 IP 的代理（免费方案有限，付费住宅代理较便宜）
-2. 保持现状：YouTube 只做检测 + 「仅记录」存档（标题和链接进频道，文件需要手动下载）
-3. 油管彻底交给第三方下载服务
-
-B 站链路不受影响，已经完全跑通。
+要点：cookie 必须**全量**（只注入 18 条时 player API 会返回 LOGIN_REQUIRED），出口 IP 也不能是被标记的机房 IP。
 
 ## 状态
 
@@ -71,11 +66,12 @@ B 站链路不受影响，已经完全跑通。
 
 ## 手动测试
 
-Actions → workbench-video → Run workflow → force_video 填 BV 号或视频链接，可强制归档一条已有视频；已保存的会自动跳过。
+Actions → workbench-video → Run workflow → force_video 填 BV 号或 YouTube 链接，可强制归档一条已有视频；已保存的会自动跳过。
 
 ## 已知限制
 
 - GitHub Actions 定时任务可能延迟几分钟
 - B 站列表和下载都依赖登录 cookie；cookie 过期后会出现「检查失败」，需要重新扫码获取
+- YouTube 依赖 Chromium + 完整 cookie；出口 IP 被标记时只能降级为「仅记录」
 - Telegram 免费账号单文件 2GB，长视频会分段上传，每段是独立 mp4，标题标注第 x/y 段
 - 仅作个人收藏，下载和二次上传请遵守平台条款与版权，不要公开传播
