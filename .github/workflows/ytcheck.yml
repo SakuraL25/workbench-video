@@ -26,12 +26,10 @@ jobs:
           echo "$YT_COOKIES_B64" | base64 -d > yt-cookies.txt
           tr -d '\r' < yt-cookies.txt > yt2.txt && mv yt2.txt yt-cookies.txt
           wc -l yt-cookies.txt
-      - name: Real browser download probe
-        env:
-          YT_PROXY: ${{ secrets.YT_PROXY }}
+      - name: Runner browser probe
         run: |
           set +e
-          python scripts/yt-browser-download.py > report.txt 2>&1
+          python scripts/yt-runner-probe.py > report.txt 2>&1
           cat report.txt
       - name: Publish
         env:
