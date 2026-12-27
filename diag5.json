@@ -1,0 +1,57 @@
+{
+ "at": "2026-12-27T05:53:23.430Z",
+ "steps": [
+  {
+   "name": "nav-cookie",
+   "status": 200,
+   "code": 0,
+   "isLogin": true,
+   "uname": "Sakura_L25"
+  },
+  {
+   "name": "space-direct-cookie",
+   "status": 200,
+   "code": 0,
+   "message": "OK",
+   "count": 30,
+   "top": {
+    "bvid": "BV1zNUvziEGm",
+    "title": "【直播回放】模拟盘练习 2026年12月18日22点场(突突突2.0)",
+    "created": 1797617314,
+    "len": "200:36"
+   }
+  },
+  {
+   "name": "playurl-direct-cookie",
+   "status": 200,
+   "code": 0,
+   "message": "OK",
+   "durl": 0,
+   "dash": 12,
+   "quality": 80,
+   "sizes": []
+  },
+  {
+   "name": "playurl-jina",
+   "code": 0,
+   "durl": 0,
+   "dash": 6,
+   "host": "upos-sz-mirrorcosov.bilivideo.com",
+   "size": null
+  },
+  {
+   "name": "cdn-full",
+   "status": 567,
+   "bytes": 7352,
+   "ms": 540,
+   "type": "text/html; charset=UTF-8",
+   "head": "3c21646f6374797065206874"
+  },
+  {
+   "name": "ytdlp-with-cookie",
+   "code": 0,
+   "has1080": true,
+   "err": ""
+  }
+ ]
+}
