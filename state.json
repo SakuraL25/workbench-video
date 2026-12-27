@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": null,
+  "updatedAt": "2026-12-27T04:39:07.641Z",
   "saved": {},
   "failures": {},
   "creators": {
     "bili:263155": {
-      "lastError": null
+      "lastError": "B 站列表失败：HTTP 412 {\"code\":-412,\"message\":\"request was banned\",\"ttl\":1} / yt-dlp 退出码 1：li] 1BjsC6mEW2: Unable to download webpage: HTTP Error 412: Precondition Failed (caused by <HTTPError 412: Precondition Failed>) ERROR: [BiliBili] 1KvsT6fEVy: Unable to download webpage: HTTP Error 412: Precondition Failed (caused by <HTTPError 412: Precondition Failed>) ERROR: [BiliBili] 18Cxd6rEZh: Unable to download webpage: HTTP Error 412: Precondition Failed (caused by <HTTPError 412: Precondition Failed>) ERROR: [BiliBili] 1dzxU6cErS: Unable to download webpage: HTTP Error 412: Precondition Failed (caused by <HTTPError 412: Precondition Failed>) ERROR: [BiliBili] 1DC4T6gEV2: Unable to download webpage:"
     }
   }
 }
