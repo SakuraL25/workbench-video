@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { dateKey, todayKey, readJson, readJsonIfExists, writeJson, formatBytes, sanitizeError } from './util.mjs'
-import { listBilibili, fetchBilibiliView, parseBvidFromText } from './bilibili.mjs'
+import { listBilibili, fetchBilibiliView, parseBvidFromText, writeCookieFile } from './bilibili.mjs'
 import { listYouTube, fetchYoutubeOEmbed, youtubeIdFromText } from './youtube.mjs'
 import { connectTelegram, parseProxy, findChannel, scanSavedParts, scanIsComplete, sendVideoPart } from './telegram.mjs'
 import { downloadVideo, splitToFit, buildCaption } from './media.mjs'
@@ -83,10 +83,15 @@ async function main() {
   const biliCookie = String(process.env.BILI_COOKIE || '').replace(/[\r\n]+/g, ' ').trim()
   let cookieTmpDir = null
   let ytCookieFile = null
+  let biliCookieFile = null
   if (process.env.YT_COOKIES_B64) {
     cookieTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wbv-cookie-'))
     ytCookieFile = path.join(cookieTmpDir, 'cookies.txt')
     fs.writeFileSync(ytCookieFile, Buffer.from(String(process.env.YT_COOKIES_B64).replace(/\s+/g, ''), 'base64'))
+  }
+  if (biliCookie) {
+    cookieTmpDir = cookieTmpDir || fs.mkdtempSync(path.join(os.tmpdir(), 'wbv-cookie-'))
+    biliCookieFile = writeCookieFile(biliCookie, path.join(cookieTmpDir, 'bili-cookies.txt'))
   }
 
   const state = normalizeState(readJsonIfExists(STATE_FILE, { version: 1, saved: {}, failures: {}, creators: {} }))
@@ -204,7 +209,7 @@ async function main() {
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wbv-'))
         try {
           log('[' + v.key + '] 下载开始：' + v.title)
-          const input = await downloadVideo(v, { dir, ytDlp, ytCookieFile, biliCookie, maxHeight: Number(CONFIG.maxHeight || 1080) })
+          const input = await downloadVideo(v, { dir, ytDlp, ytCookieFile, biliCookieFile, maxHeight: Number(CONFIG.maxHeight || 1080) })
           const size = fs.statSync(input).size
           log('[' + v.key + '] 下载完成：' + formatBytes(size))
           const parts = await splitToFit(input, Number(CONFIG.maxUploadBytes || 1900 * 1024 * 1024), { ffmpeg, ffprobe, durationSec: v.durationSec, tempRoot: dir })

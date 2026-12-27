@@ -6,10 +6,10 @@ const VIDEO_EXT = /\.(mp4|mkv|webm|mov|m4v|flv)$/i
 const IGNORE_EXT = /\.(part|ytdl|temp|json|srt|vtt|ass|jpg|jpeg|png|webp|txt)$/i
 
 function largestVideoFile(dir) {
-  let files = []
-  try { files = fs.readdirSync(dir) } catch { return null }
+  let names = []
+  try { names = fs.readdirSync(dir) } catch { return null }
   const entries = []
-  for (const name of files) {
+  for (const name of names) {
     if (IGNORE_EXT.test(name)) continue
     const full = path.join(dir, name)
     let st
@@ -26,16 +26,15 @@ function largestVideoFile(dir) {
 }
 
 export async function downloadVideo(video, opts) {
-  const { dir, ytDlp, ytCookieFile, biliCookie, maxHeight = 1080, timeoutMs = 90 * 60 * 1000 } = opts
+  const { dir, ytDlp, ytCookieFile, biliCookieFile, maxHeight = 1080, timeoutMs = 90 * 60 * 1000 } = opts
   fs.mkdirSync(dir, { recursive: true })
-  if (video.platform === 'youtube' && !ytCookieFile) throw new Error('YouTube 下载需要 YT_COOKIES_B64（当前未配置 YouTube cookie）')
   const args = [
     '--no-warnings', '--no-progress', '--no-playlist',
     '--socket-timeout', '30', '--retries', '5', '--fragment-retries', '5', '--concurrent-fragments', '4',
   ]
   if (video.platform === 'youtube' && ytCookieFile) args.push('--cookies', ytCookieFile)
-  if (video.platform === 'bilibili' && biliCookie) {
-    args.push('--add-header', 'Cookie:' + biliCookie)
+  if (video.platform === 'bilibili' && biliCookieFile) {
+    args.push('--cookies', biliCookieFile)
     args.push('--add-header', 'Referer:https://www.bilibili.com/')
   }
   const h = String(maxHeight || 1080)
@@ -49,7 +48,7 @@ export async function downloadVideo(video, opts) {
 
 async function probeDuration(file, ffprobe) {
   try {
-    const { stdout } = await runProcess(ffprobe, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', file], { timeoutMs: 60 * 1000 })
+    const { stdout } = await runProcess(ffprobe, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', file], { timeoutMs: 60000 })
     const d = Number(String(stdout).trim())
     return Number.isFinite(d) && d > 0 ? d : null
   } catch { return null }
@@ -78,9 +77,8 @@ export async function splitToFit(inputPath, maxBytes, opts = {}) {
   const final = []
   for (const file of files) {
     const bytes = fs.statSync(file).size
-    if (bytes <= maxBytes) {
-      final.push({ file, bytes })
-    } else {
+    if (bytes <= maxBytes) final.push({ file, bytes })
+    else {
       const sub = await splitToFit(file, maxBytes, { ffmpeg, ffprobe, durationSec: null, depth: depth + 1, tempRoot: outDir })
       final.push(...sub)
     }
