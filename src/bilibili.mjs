@@ -153,7 +153,11 @@ export async function listBilibili(creator, opts = {}) {
     try {
       return await listViaWbi(mid, baseCookie)
     } catch (e) {
-      errors.push(e && e.message ? e.message : String(e))
+      const msg = e && e.message ? e.message : String(e)
+      errors.push(msg)
+      if (msg.includes('412') || msg.includes('request was banned') || msg.includes('Precondition Failed')) {
+        throw new Error('B 站风控 412：匿名访问被拒；请在 GitHub Actions Secrets 配置 BILI_COOKIE（浏览器登录后的 Cookie 字符串）后重试')
+      }
       await sleep(1500 * (attempt + 1))
     }
   }
