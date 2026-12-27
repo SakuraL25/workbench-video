@@ -9,39 +9,38 @@ def get(url, timeout=25):
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.status, r.read().decode('utf-8', 'replace')
 
-status, body = get('https://piped.video/api/v1/instances')
-print('status', status, 'len', len(body))
-print('raw head', body[:300].replace('\n', ' '))
-apis = []
-try:
-    data = json.loads(body)
-    if isinstance(data, list):
-        for info in data:
-            api = (info or {}).get('api_url')
-            name = (info or {}).get('name') or api
-            if api:
-                apis.append((name, api))
-    elif isinstance(data, dict):
-        for name, info in data.items():
-            api = (info or {}).get('api_url') if isinstance(info, dict) else None
-            if api:
-                apis.append((name, api))
-except Exception as exc:
-    print('parseErr', str(exc)[:120])
-print('apis', len(apis))
-for n, a in apis[:25]:
-    print('  ', str(n)[:30], a)
+candidates = []
+for list_url in [
+    'https://raw.githubusercontent.com/wiki/TeamPiped/Piped-Frontend/Instances.md',
+    'https://piped-instances.kavin.rocks/api/v1/instances',
+    'https://raw.githubusercontent.com/TeamPiped/documentation/main/content/docs/public-instances/index.md',
+    'https://raw.githubusercontent.com/TeamPiped/Piped-Frontend/master/src/assets/instances.json',
+]:
+    try:
+        s, b = get(list_url, timeout=20)
+        print('LIST', list_url, 'http', s, 'len', len(b))
+        for token in b.replace('"', ' ').replace(chr(39), ' ').replace('\\', ' ').replace(',', ' ').split():
+            if token.startswith('http') and 'piped' in token and 'api' in token:
+                if token not in candidates:
+                    candidates.append(token)
+    except Exception as exc:
+        print('LIST', list_url, 'FAIL', str(exc)[:110])
+
+print('candidates', len(candidates))
+for c in candidates[:20]:
+    print('  ', c[:110])
+
 print('== probe')
-for name, api in apis[:12]:
+for api in candidates[:16]:
     url = api.rstrip('/') + '/streams/' + VIDEO
     try:
         s, b = get(url, timeout=20)
         d = json.loads(b)
         vs = d.get('videoStreams') or []
-        print(name, 'http', s, 'streams', len(vs))
+        print(api[:70], 'http', s, 'streams', len(vs))
         if vs:
-            print('   WINNER', vs[0].get('quality'), str(vs[0].get('url'))[:130])
-            print('   title', str(d.get('title'))[:60])
+            print('  WINNER', vs[0].get('quality'), str(vs[0].get('url'))[:130])
+            print('  title', str(d.get('title'))[:60])
             break
     except Exception as exc:
-        print(name, 'FAIL', str(exc)[:80])
+        print(api[:70], 'FAIL', str(exc)[:80])
