@@ -1,0 +1,84 @@
+name: ytcheck
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ytcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        run: |
+          python -m pip install --upgrade yt-dlp bgutil-ytdlp-pot-provider
+          yt-dlp --version
+          python -m pip show bgutil-ytdlp-pot-provider | head -2
+      - name: Start POT provider
+        run: |
+          docker run --name bgutil-provider -d --init -p 127.0.0.1:4416:4416 brainicism/bgutil-ytdlp-pot-provider
+          for i in $(seq 1 30); do
+            if curl -sS --max-time 3 -X POST http://127.0.0.1:4416/get_pot >/dev/null 2>&1; then
+              echo "POT server ready"
+              break
+            fi
+            sleep 3
+          done
+          docker ps | head -3
+      - name: Write cookies
+        env:
+          YT_COOKIES_B64: ${{ secrets.YT_COOKIES_B64 }}
+        run: |
+          echo "$YT_COOKIES_B64" | base64 -d > yt-cookies.txt
+          wc -l yt-cookies.txt
+          head -c 120 yt-cookies.txt | sed 's/\t.*/\t<redacted>/'
+      - name: Probe formats
+        run: |
+          set +e
+          for client in default web tv web_creator mweb; do
+            if [ "$client" = "default" ]; then
+              yt-dlp --no-warnings --cookies yt-cookies.txt -F "https://www.youtube.com/watch?v=aqz-KE-bpKQ" > "fmt-$client.txt" 2>&1
+            else
+              yt-dlp --no-warnings --cookies yt-cookies.txt --extractor-args "youtube:player_client=$client" -F "https://www.youtube.com/watch?v=aqz-KE-bpKQ" > "fmt-$client.txt" 2>&1
+            fi
+            echo "== client=$client rc=$?"
+            grep -E "^[0-9]+ +mp4|^[0-9]+ +webm|ERROR" "fmt-$client.txt" | head -4
+          done
+      - name: Try download
+        run: |
+          set +e
+          mkdir -p dl
+          yt-dlp --no-warnings --cookies yt-cookies.txt -f "bv*[height<=720]+ba/b[height<=720]" --merge-output-format mp4 -o "dl/out.%(ext)s" "https://www.youtube.com/watch?v=aqz-KE-bpKQ" > dl.log 2>&1
+          echo "download rc=$?"
+          tail -5 dl.log
+          ls -la dl | tail -5
+      - name: Publish results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "=== formats"
+            for f in fmt-*.txt; do echo "--- $f"; grep -E "^[0-9]+ +(mp4|webm)|ERROR" "$f" | head -6; done
+            echo "=== download log"
+            tail -12 dl.log 2>/dev/null || echo "no dl.log"
+            echo "=== files"
+            ls -la dl 2>/dev/null || true
+          } > ytcheck.txt
+          TMP="$(mktemp -d)"
+          cp ytcheck.txt "$TMP/ytcheck.txt"
+          cd "$TMP"
+          git init -q -b ytcheck
+          git config user.name "workbench-video-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ytcheck.txt
+          git commit -q -m "ytcheck $(date -u +%FT%TZ)"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ytcheck
