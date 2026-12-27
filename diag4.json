@@ -1,0 +1,32 @@
+{
+ "at": "2026-12-27T05:49:18.225Z",
+ "steps": [
+  {
+   "name": "signed-built",
+   "ok": true
+  },
+  {
+   "name": "jina-space-encoded",
+   "status": 200,
+   "code": -352,
+   "count": 0,
+   "top": null
+  },
+  {
+   "name": "jina-playurl-encoded",
+   "status": 200,
+   "code": 0,
+   "message": "OK",
+   "hasDash": false,
+   "hasDurl": 1,
+   "baseHost": "upos-hz-mirrorakam.akamaized.net"
+  },
+  {
+   "name": "cdn-range",
+   "status": 206,
+   "bytes": 524288,
+   "type": "video/mp4",
+   "head": "000000206674797069736f6d"
+  }
+ ]
+}
