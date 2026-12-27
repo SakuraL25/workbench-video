@@ -12,26 +12,17 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Scan piped instances
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install playwright
+        run: |
+          python -m pip install --upgrade playwright
+          python -m playwright install --with-deps chromium
+      - name: Probe piped via browser
         run: |
           set +e
-          : > report.txt
-          echo "=== instance list" >> report.txt
-          curl -sS --max-time 25 https://piped-instances.kavin.rocks/ | head -c 1200 >> report.txt 2>&1
-          echo "" >> report.txt
-          for host in \
-            https://pipedapi.kavin.rocks \
-            https://pipedapi.reallyaweso.me \
-            https://pipedapi.adminforge.de \
-            https://pipedapi.leptons.xyz \
-            https://pipedapi-libre.kavin.rocks \
-            https://pipedapi.r4fo.com \
-            https://pipedapi.smnz.de \
-            https://pipedapi.privacy.com.de ; do
-            echo "=== $host" >> report.txt
-            timeout 30 curl -sS --max-time 25 "$host/streams/aircAruvnKk" -w '\nhttp=%{http_code}\n' 2>&1 | head -c 300 >> report.txt
-            echo "" >> report.txt
-          done
+          python scripts/piped-probe.py > report.txt 2>&1
           cat report.txt
       - name: Publish
         env:
