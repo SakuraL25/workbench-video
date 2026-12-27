@@ -26,12 +26,14 @@ function largestVideoFile(dir) {
 }
 
 export async function downloadVideo(video, opts) {
-  const { dir, ytDlp, ytCookieFile, biliCookieFile, maxHeight = 1080, timeoutMs = 90 * 60 * 1000 } = opts
+  const { dir, ytDlp, ytCookieFile, biliCookieFile, maxHeight = 1080, timeoutMs = 90 * 60 * 1000, proxy } = opts
   fs.mkdirSync(dir, { recursive: true })
   const args = [
     '--no-warnings', '--no-progress', '--no-playlist',
     '--socket-timeout', '30', '--retries', '5', '--fragment-retries', '5', '--concurrent-fragments', '4',
   ]
+  // YouTube 需要住宅 IP 才有流；YT_PROXY 可以指定一个出口代理
+  if (proxy) args.push('--proxy', proxy)
   if (video.platform === 'youtube' && ytCookieFile) args.push('--cookies', ytCookieFile)
   if (video.platform === 'bilibili' && biliCookieFile) {
     args.push('--cookies', biliCookieFile)

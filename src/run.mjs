@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { dateKey, todayKey, readJson, readJsonIfExists, writeJson, formatBytes, sanitizeError } from './util.mjs'
+import { dateKey, todayKey, readJson, readJsonIfExists, writeJson, formatBytes, sanitizeError, truncate } from './util.mjs'
 import { listBilibili, fetchBilibiliView, parseBvidFromText, writeCookieFile } from './bilibili.mjs'
 import { listYouTube, fetchYoutubeOEmbed, youtubeIdFromText } from './youtube.mjs'
 import { connectTelegram, parseProxy, findChannel, scanSavedParts, scanIsComplete, sendVideoPart } from './telegram.mjs'
@@ -81,6 +81,8 @@ async function main() {
   const ffmpeg = process.env.FFMPEG_PATH || 'ffmpeg'
   const ffprobe = process.env.FFPROBE_PATH || 'ffprobe'
   const biliCookie = String(process.env.BILI_COOKIE || '').replace(/[\r\n]+/g, ' ').trim()
+  // YouTube 从机房 IP 取不到流；配住宅出口代理才能下（https:// 或 socks5://）
+  const ytProxy = String(process.env.YT_PROXY || '').trim()
   let cookieTmpDir = null
   let ytCookieFile = null
   let biliCookieFile = null
@@ -209,7 +211,7 @@ async function main() {
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wbv-'))
         try {
           log('[' + v.key + '] 下载开始：' + v.title)
-          const input = await downloadVideo(v, { dir, ytDlp, ytCookieFile, biliCookieFile, maxHeight: Number(CONFIG.maxHeight || 1080) })
+          const input = await downloadVideo(v, { dir, ytDlp, ytCookieFile, biliCookieFile, maxHeight: Number(CONFIG.maxHeight || 1080), proxy: v.platform === 'youtube' ? ytProxy : '' })
           const size = fs.statSync(input).size
           log('[' + v.key + '] 下载完成：' + formatBytes(size))
           const parts = await splitToFit(input, Number(CONFIG.maxUploadBytes || 1900 * 1024 * 1024), { ffmpeg, ffprobe, durationSec: v.durationSec, tempRoot: dir })
@@ -242,6 +244,19 @@ async function main() {
           const lastError = sanitizeError(e)
           state.failures[v.key] = { attempts, lastError, lastAttemptAt: new Date().toISOString() }
           log('[' + v.key + '] 失败（第 ' + attempts + ' 次）：' + lastError)
+          // 兜底：YouTube 下载不了时，至少把「链接 + 标题」记进频道，别丢线索
+          if (v.platform === 'youtube' && CONFIG.recordOnlyFallback !== false && tgEntity && !state.saved[v.key]) {
+            try {
+              const note = ['【仅记录】' + (v.creatorName || 'YouTube') + '】' + truncate(v.title, 200), '源：' + v.url, '（云端取流被 YouTube 拦截，等住宅代理或手动下载）', '#workbench-video'].join('\n')
+              const sent = await tgClient.sendMessage(tgEntity, note)
+              state.saved[v.key] = savedEntry(v, [{ part: 1, messageId: Number(sent.id), url: 'https://t.me/c/' + channelId + '/' + sent.id, bytes: 0 }], 0)
+              state.saved[v.key].recordOnly = true
+              delete state.failures[v.key]
+              log('[' + v.key + '] 已改为「仅记录」形式存入频道（消息 ' + sent.id + '）')
+            } catch (e2) {
+              log('[' + v.key + '] 兜底记录也失败：' + sanitizeError(e2))
+            }
+          }
         } finally {
           try { fs.rmSync(dir, { recursive: true, force: true }) } catch { /* ignore */ }
         }

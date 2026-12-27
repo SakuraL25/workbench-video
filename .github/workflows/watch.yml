@@ -54,6 +54,7 @@ jobs:
           TG_SESSION: ${{ secrets.TG_SESSION }}
           BILI_COOKIE: ${{ secrets.BILI_COOKIE }}
           YT_COOKIES_B64: ${{ secrets.YT_COOKIES_B64 }}
+          YT_PROXY: ${{ secrets.YT_PROXY }}
           FORCE_VIDEO: ${{ inputs.force_video }}
         run: node src/run.mjs
 

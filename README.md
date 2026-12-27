@@ -8,7 +8,7 @@
 
 - 每 30 分钟跑一次 src/run.mjs
 - B 站：WBI 签名列表接口 + 登录 cookie（BILI_COOKIE），yt-dlp 带 cookie 下载，最高 1080p —— **已跑通**
-- YouTube：频道 RSS 检测新视频（不需要 cookie）；**下载目前被 YouTube 反爬挡住**，见下方说明
+- YouTube：频道 RSS 检测新视频（不需要 cookie）；**云端下载受限**，见下方说明；下载失败时会自动降级为「仅记录」（把标题+链接存进频道，不丢线索）
 - 超过约 1.9GB 的视频用 ffmpeg 无损分段，保证每段小于 Telegram 免费账号 2GB 单文件上限
 - 用 gramjs 和账号 session 上传到私密频道；上传前扫描最近消息去重，支持分段续传
 - 状态写到 status 分支（每次运行强制更新），工作台通过 /api/info/archive 读取
@@ -37,27 +37,29 @@ YouTube 用 platform: "youtube" + channelId（UC 开头）。since 用 YYYY-MM-D
 | TG_API_ID / TG_API_HASH | Telegram 账号凭据 |
 | TG_SESSION | gramjs StringSession（等同账号登录态，泄露后请在 Telegram 设置里终止其他登录） |
 | BILI_COOKIE | B 站 Cookie 字符串（含 SESSDATA、bili_jct、DedeUserID）。没有它 GitHub 机房 IP 会被 B 站风控（-352/412） |
-| YT_COOKIES_B64 | YouTube cookies.txt 的 base64（已配置，但当前下载仍被 YouTube 反爬挡住） |
+| YT_COOKIES_B64 | YouTube cookies.txt 的 base64（已配置） |
+| YT_PROXY | 可选。YouTube 下载的出口代理（http:// 或 socks5://），需要**住宅 IP**；机房 IP 取不到流 |
 | TG_CHANNEL | 可选，默认 5964991906 |
 
-## YouTube 下载目前的结论（2026-12-27 实测）
+## YouTube 云端下载的实测结论（2026-12-27）
 
-已排除的可能：
+已逐项排除：
 
-- 不是 cookie 问题：登录 cookie 完整（.youtube.com 有 SID / __Secure-3PSID / LOGIN_INFO / PREF），带 cookie 时不再报 "Sign in to confirm you're not a bot"
-- 不是缺 PO token：GitHub Actions 里起了 bgutil-ytdlp-pot-provider（Docker 镜像），日志确认生成了 gvs PO Token
+- 不是 cookie 问题：登录 cookie 完整（.youtube.com 的 SID / __Secure-3PSID / LOGIN_INFO / PREF 齐全），带 cookie 时不再报 "Sign in to confirm you're not a bot" 的匿名提示，但 player API 仍返回 LOGIN_REQUIRED
+- 不是缺 PO token：Actions 里起了 bgutil-ytdlp-pot-provider（Docker 镜像），日志确认生成了 gvs PO Token
 - 不是 visitor data 不匹配：把 cookie 里的 VISITOR_INFO1_LIVE 显式作为 visitor_data 传入，仍然无效
-- 不是本机 IP 问题：本机直连和走 Clash 代理结果一样
-- 不是客户端问题：web / web_creator / web_embedded / mweb / tv / ios / android_vr / tv_simply / android_vr 全部试过
+- 不是客户端问题：web / web_creator / web_embedded / mweb / tv / ios / android_vr / tv_simply 全部试过，只返回 storyboard
+- 不是「假浏览器」问题：runner 上装 Playwright + Chromium + 注入 cookie，页面标题正常渲染，但 player API 同样 LOGIN_REQUIRED
+- 不是本机 IP 问题：本机直连被墙（走代理），走代理同样失败
+- 不是节点问题：Clash 里切过 14+ 节点（含香港原生 IP、��湾、日本、美国），出口 IP 全被 YouTube 标记
 
-现象：所有客户端都只返回 storyboard（缩略图），拿不到音视频流，错误是 No player URL available / No video formats found。
+根因：YouTube 现在要求「**真实浏览器会话 + 住宅出口 IP**」这一组合才给音视频流；所有可用的出口（GitHub 机房 IP、机场的 AWS 出口）都在黑名单里。
 
-结论：YouTube 现在对「非登录浏览器会话 + 数据中心 IP」的组合做了更严格的封堵，单纯 yt-dlp + cookie + POT provider 不够。
-可行的后续方向：
+可行做法：
 
-1. 在 runner 上用真实浏览器会话取流（Playwright + 已登录 profile）再交给 yt-dlp
-2. 用住宅 IP 出口的免费额度（Cloudflare WARP / 部分免费代理），但需要额外配置
-3. YouTube 只做「检测新视频 + 记录链接」，下载改走别的通道
+1. 配 YT_PROXY 指向一个住宅 IP 的代理（免费方案有限，付费住宅代理较便宜）
+2. 保持现状：YouTube 只做检测 + 「仅记录」存档（标题和链接进频道，文件需要手动下载）
+3. 油管彻底交给第三方下载服务
 
 B 站链路不受影响，已经完全跑通。
 
