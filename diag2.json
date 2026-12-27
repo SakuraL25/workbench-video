@@ -1,0 +1,36 @@
+{
+ "at": "2026-12-27T05:41:48.979Z",
+ "tests": [
+  {
+   "name": "direct-space",
+   "status": 200,
+   "ms": 264,
+   "head": "{\"code\":-352,\"message\":\"风控校验失败\",\"ttl\":1,\"data\":{\"v_voucher\":\"voucher_fc637e63-fd74-4997-8daf-3fe6654e83cf\"}}"
+  },
+  {
+   "name": "jina-space",
+   "status": 200,
+   "ms": 757,
+   "head": "Title: \n\nURL Source: https://api.bilibili.com/x/space/wbi/arc/search?mid=263155&order=pubdate&order_avoided=true&platform=web&pn=1&ps=30&web_location=1550101&wts=1798350109&w_rid=a28f006f40c8674bacf3c4ffc6c7a43d\n\nMarkdown Content:\n{\"code\":-352,\"message\":\"风控校验失败\",\"ttl\":1,\"data\":{\"v_voucher\":\"voucher_07e8adf0-99a9-4c62-8b92-197b417e48e3\"}}\n"
+  },
+  {
+   "name": "jina-view",
+   "status": 200,
+   "ms": 723,
+   "head": "Title: \n\nURL Source: https://api.bilibili.com/x/web-interface/view?bvid=BV1pXm2zgEr9\n\nMarkdown Content:\n{\"code\":0,\"message\":\"OK\",\"ttl\":1,\"data\":{\"bvid\":\"BV1pXm2zgEr9\",\"aid\":117793840241511,\"videos\":1,\"tid\":207,\"tid_v2\":2027,\"tname\":\"\",\"tname_v2\":\"\",\"copyright\":1,\"pic\":\"http://i0.hdslb.com/bfs/archive/d6a4ac50d81755d39a1892bd2b517aae8cb11621.jpg\",\"title\":\"多头之神能否赐我一个大结果呢\",\"pubdate\":1797391480,\"ctime\":1797391480,\"desc\":\"\",\"desc_v2\":null,\"state\":0,\"duration\":37,\"rights\":{\"bp\":0,\"elec\":0,\"download\":1"
+  },
+  {
+   "name": "jina-spi",
+   "status": 200,
+   "ms": 706,
+   "head": "Title: \n\nURL Source: https://api.bilibili.com/x/frontend/finger/spi\n\nMarkdown Content:\n{\"code\":0,\"data\":{\"b_3\":\"A8C9DB20-6D0D-71A3-6891-8E7BE0B01A9C11866infoc\",\"b_4\":\"A93D4FD0-C227-DA42-7CAB-57AF96137CF611866-026122713-9R2dVooB6D151OUv7Q2GBg==\"},\"message\":\"ok\"}\n"
+  },
+  {
+   "name": "yt-rss",
+   "status": 200,
+   "ms": 20,
+   "head": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<feed xmlns:yt=\"http://www.youtube.com/xml/schemas/2015\" xmlns:media=\"http://search.yahoo.com/mrss/\" xmlns=\"http://www.w3.org/2005/Atom\">\n <link rel=\"self\" href=\"http://www.youtube.com/feeds/videos.xml?channel_id=UCXuqSBlHAE6Xw-yeJA0Tunw\"/>\n <id>yt:channel:XuqS"
+  }
+ ],
+ "signedBuilt": true
+}
