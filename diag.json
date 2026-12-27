@@ -1,0 +1,102 @@
+{
+ "at": "2026-12-27T05:38:44.149Z",
+ "ip": "{\"ip\":\"20.246.54.184\"}",
+ "tests": [
+  {
+   "name": "spi",
+   "status": 200,
+   "ms": 351,
+   "head": "{\"code\":0,\"data\":{\"b_3\":\"DD85D563-973F-3812-EEBB-89661838C4A924463infoc\",\"b_4\":\"D870DAB6-4524-9A63-ACDF-89DF9D6399E42446",
+   "note": null
+  },
+  {
+   "name": "www-root",
+   "status": 302,
+   "ms": 620,
+   "head": "Error: Site Redirect\n    at Module.render (home:208810:24)\n    at process.proces",
+   "note": null
+  },
+  {
+   "name": "nav",
+   "status": 200,
+   "ms": 249,
+   "head": "{\"code\":-101,\"message\":\"账号未登录\",\"ttl\":1,\"data\":{\"isLogin\":false,\"wbi_img\":{\"img_url\":\"https://i0.hdslb.com/bfs/wbi/7cd084941338484aae1ad9425b84077c.png\",\"sub_url\":\"https://i0.hdslb.com/bfs/wbi/4932caff",
+   "note": null
+  },
+  {
+   "name": "view",
+   "status": 412,
+   "ms": 233,
+   "head": "<!DOCTYPE html>\n<html lang=\"zh-cn\">\n\n<head>\n    <meta http-equiv=\"Access-Control-Allow-Origin\" content=\"*\" />\n    <meta http-equiv=\"Page-Enter\" content=\"blendTrans(Duration=0.5)\">\n    <meta http-equiv",
+   "note": null
+  },
+  {
+   "name": "cdn-root",
+   "status": 403,
+   "ms": 1241,
+   "head": "",
+   "note": null
+  },
+  {
+   "name": "cdn-other",
+   "status": 403,
+   "ms": 94,
+   "head": "<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1>\n ",
+   "note": null
+  },
+  {
+   "name": "github-raw",
+   "status": 200,
+   "ms": 99,
+   "head": "{\n  \"version\": 1,\n  \"updatedAt\": \"2026-12-27T05:25:18.410Z\",\n  \"saved\": {},\n  \"f",
+   "note": null
+  },
+  {
+   "name": "space-wbi",
+   "status": 412,
+   "ms": 433,
+   "head": "<!DOCTYPE html>\n<html lang=\"zh-cn\">\n\n<head>\n    <meta http-equiv=\"Access-Control-Allow-Origin\" content=\"*\" />\n    <meta http-equiv=\"Page-Enter\" content=\"blendTrans(Duration=0.5)\">\n    <meta http-equiv=\"Page-Exit\" content=\"blendTrans(Duratio",
+   "note": null
+  },
+  {
+   "name": "relay-allorigins",
+   "status": 200,
+   "ms": 16973,
+   "head": "{\"code\":0,\"data\":{\"b_3\":\"B0F0B121-1917-22A9-963E-42AA034B5BFC42962infoc\",\"b_4\":\"9F064E1A-2859-1559-F2D3-150D3C4D121442962-026122713-zqZ5w00zDyhgmnPd5+UzBw==\"},\"",
+   "note": null
+  },
+  {
+   "name": "relay-codetabs",
+   "status": 521,
+   "ms": 157,
+   "head": "<!DOCTYPE html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endi",
+   "note": null
+  },
+  {
+   "name": "relay-whateverorigin",
+   "status": 200,
+   "ms": 122,
+   "head": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>W",
+   "note": null
+  },
+  {
+   "name": "relay-thingproxy",
+   "error": "fetch failed",
+   "ms": 189
+  },
+  {
+   "name": "relay-corsproxy",
+   "status": 401,
+   "ms": 119,
+   "head": "{\"error\":\"A valid API key is required. Get one at https://console.corsproxy.io/\"}",
+   "note": null
+  },
+  {
+   "name": "relay-jina",
+   "status": 200,
+   "ms": 733,
+   "head": "Title: \n\nURL Source: https://api.bilibili.com/x/frontend/finger/spi\n\nMarkdown Content:\n{\"code\":0,\"data\":{\"b_3\":\"2554F5AC-CC04-0C31-4849-A7EC1583D05D45979infoc\",",
+   "note": null
+  }
+ ]
+}
