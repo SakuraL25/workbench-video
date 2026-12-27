@@ -12,21 +12,24 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Scan cobalt instances
+      - name: Scan piped instances
         run: |
           set +e
           : > report.txt
+          echo "=== instance list" >> report.txt
+          curl -sS --max-time 25 https://piped-instances.kavin.rocks/ | head -c 1200 >> report.txt 2>&1
+          echo "" >> report.txt
           for host in \
-            https://cobalt-api.kwiatekmiki.com \
-            https://cobalt-api.meowing.de \
-            https://cobalt.api.timelessnesses.me \
-            https://api.cobalt.best \
-            https://cobalt-backend.canine.tools \
-            https://cobalt.directory \
-            https://cobalt.unaone.de \
-            https://co.wuk.sh ; do
+            https://pipedapi.kavin.rocks \
+            https://pipedapi.reallyaweso.me \
+            https://pipedapi.adminforge.de \
+            https://pipedapi.leptons.xyz \
+            https://pipedapi-libre.kavin.rocks \
+            https://pipedapi.r4fo.com \
+            https://pipedapi.smnz.de \
+            https://pipedapi.privacy.com.de ; do
             echo "=== $host" >> report.txt
-            timeout 35 curl -sS --max-time 30 -X POST "$host/" -H 'Accept: application/json' -H 'Content-Type: application/json' -d '{"url":"https://www.youtube.com/watch?v=aircAruvnKk","videoQuality":"1080"}' -w '\nhttp=%{http_code}\n' 2>&1 | head -c 420 >> report.txt
+            timeout 30 curl -sS --max-time 25 "$host/streams/aircAruvnKk" -w '\nhttp=%{http_code}\n' 2>&1 | head -c 300 >> report.txt
             echo "" >> report.txt
           done
           cat report.txt
