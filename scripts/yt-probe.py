@@ -14,10 +14,8 @@ YT_NAMES = {'VISITOR_INFO1_LIVE', 'LOGIN_INFO', 'PREF', 'YSC', 'SID', '__Secure-
 
 cookies = []
 for name, value in jar.items():
-    if name in YT_NAMES:
-        cookies.append({'name': name, 'value': value, 'url': 'https://www.youtube.com/', 'path': '/'})
-    else:
-        cookies.append({'name': name, 'value': value, 'url': 'https://www.google.com/', 'path': '/'})
+    url = 'https://www.youtube.com/' if name in YT_NAMES else 'https://www.google.com/'
+    cookies.append({'name': name, 'value': value, 'url': url})
 
 streams = []
 ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -25,7 +23,11 @@ ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True, args=['--no-sandbox', '--disable-dev-shm-usage'])
     ctx = browser.new_context(user_agent=ua, locale='en-US')
-    ctx.add_cookies(cookies)
+    try:
+        ctx.add_cookies(cookies)
+        print('cookies added', len(cookies))
+    except Exception as exc:
+        print('cookieErr', str(exc)[:160])
     page = ctx.new_page()
 
     def on_req(req):
