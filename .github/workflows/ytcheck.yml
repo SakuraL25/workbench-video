@@ -12,9 +12,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -32,54 +29,7 @@ jobs:
       - name: Real browser probe
         run: |
           set +e
-          python - <<'PY' > report.txt 2>&1
-import json, re
-from playwright.sync_api import sync_playwright
-
-jar = {}
-for line in open('yt-cookies.txt', encoding='utf-8').read().splitlines():
-    if not line or line.startswith('#'):
-        continue
-    p = line.split('\t')
-    if len(p) >= 7 and p[5] and p[6]:
-        jar[p[5]] = p[6]
-
-cookies = []
-for name, value in jar.items():
-    cookies.append({'name': name, 'value': value, 'domain': '.youtube.com' if name in ('VISITOR_INFO1_LIVE','LOGIN_INFO','PREF','YSC','SID','__Secure-3PSID') else '.google.com', 'path': '/'})
-
-streams = []
-with sync_playwright() as pw:
-    browser = pw.chromium.launch(headless=True, args=['--no-sandbox', '--disable-dev-shm-usage'])
-    ctx = browser.new_context(user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', locale='en-US')
-    ctx.add_cookies(cookies)
-    page = ctx.new_page()
-    def on_req(req):
-        u = req.url
-        if 'googlevideo.com' in u:
-            streams.append(u)
-    page.on('request', on_req)
-    resp = page.goto('https://www.youtube.com/watch?v=aircAruvnKk', wait_until='domcontentloaded', timeout=60000)
-    print('goto status', resp.status if resp else None)
-    print('final url', page.url)
-    page.wait_for_timeout(9000)
-    print('title', page.title())
-    print('googlevideo streams', len(streams))
-    for s in streams[:3]:
-        print('  ', s[:120])
-    try:
-        pr = page.evaluate('window.ytInitialPlayerResponse')
-        print('hasPlayerResponse', bool(pr))
-        if pr:
-            sd = pr.get('streamingData') or {}
-            fm = list(sd.get('formats') or []) + list(sd.get('adaptiveFormats') or [])
-            print('formats', len(fm))
-            print('status', (pr.get('playabilityStatus') or {}).get('status'))
-    except Exception as e:
-        print('prErr', str(e)[:120])
-    ctx.close()
-    browser.close()
-PY
+          python scripts/yt-probe.py > report.txt 2>&1
           cat report.txt
       - name: Publish
         env:
