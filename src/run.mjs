@@ -6,6 +6,7 @@ import { listBilibili, fetchBilibiliView, parseBvidFromText, writeCookieFile } f
 import { listYouTube, fetchYoutubeOEmbed, youtubeIdFromText } from './youtube.mjs'
 import { connectTelegram, parseProxy, findChannel, scanSavedParts, scanIsComplete, sendVideoPart } from './telegram.mjs'
 import { downloadVideo, splitToFit, buildCaption } from './media.mjs'
+import { downloadViaBrowser } from './youtube-browser.mjs'
 
 const ROOT = process.env.REPO_ROOT || process.cwd()
 const CONFIG = readJson(path.join(ROOT, 'config.json'))
@@ -83,6 +84,7 @@ async function main() {
   const biliCookie = String(process.env.BILI_COOKIE || '').replace(/[\r\n]+/g, ' ').trim()
   // YouTube 从机房 IP 取不到流；配住宅出口代理才能下（https:// 或 socks5://）
   const ytProxy = String(process.env.YT_PROXY || '').trim()
+  const ytPython = String(process.env.YT_PYTHON || 'python3')
   let cookieTmpDir = null
   let ytCookieFile = null
   let biliCookieFile = null
@@ -211,7 +213,20 @@ async function main() {
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wbv-'))
         try {
           log('[' + v.key + '] 下载开始：' + v.title)
-          const input = await downloadVideo(v, { dir, ytDlp, ytCookieFile, biliCookieFile, maxHeight: Number(CONFIG.maxHeight || 1080), proxy: v.platform === 'youtube' ? ytProxy : '' })
+          let input = null
+          if (v.platform === 'youtube' && ytCookieFile) {
+            // yt-dlp 在被标记的出口 IP 上拿不到流，改用真实 Chromium 取流
+            try {
+              const got = await downloadViaBrowser(v, { dir, cookieFile: ytCookieFile, proxy: ytProxy, python: ytPython })
+              input = got.file
+              log('[' + v.key + '] 浏览器取流完成：' + formatBytes(got.bytes))
+            } catch (e) {
+              log('[' + v.key + '] 浏览器取流失败，改用 yt-dlp：' + sanitizeError(e))
+            }
+          }
+          if (!input) {
+            input = await downloadVideo(v, { dir, ytDlp, ytCookieFile, biliCookieFile, maxHeight: Number(CONFIG.maxHeight || 1080), proxy: v.platform === 'youtube' ? ytProxy : '' })
+          }
           const size = fs.statSync(input).size
           log('[' + v.key + '] 下载完成：' + formatBytes(size))
           const parts = await splitToFit(input, Number(CONFIG.maxUploadBytes || 1900 * 1024 * 1024), { ffmpeg, ffprobe, durationSec: v.durationSec, tempRoot: dir })
