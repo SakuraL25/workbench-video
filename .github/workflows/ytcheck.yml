@@ -12,9 +12,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -35,24 +32,24 @@ jobs:
         run: |
           echo "$YT_COOKIES_B64" | base64 -d > yt-cookies.txt
           wc -l yt-cookies.txt
-      - name: Verbose probes
+      - name: Probe videos
         run: |
           set +e
           : > report.txt
-          probe() {
-            name="$1"; shift
-            echo "=== $name" >> report.txt
-            yt-dlp --no-warnings --cookies yt-cookies.txt "$@" -F "https://www.youtube.com/watch?v=aqz-KE-bpKQ" > "log-$name.txt" 2>&1
-            echo "rc=$?" >> report.txt
-            tail -22 "log-$name.txt" >> report.txt
-            echo "" >> report.txt
-          }
-          probe web
-          probe web_creator --extractor-args "youtube:player_client=web_creator"
-          probe web_gvs --extractor-args "youtube:player_client=web,po_token=web.gvs"
-          probe mweb --extractor-args "youtube:player_client=mweb,po_token=mweb"
-          probe tv --extractor-args "youtube:player_client=tv,po_token=tv"
-          probe android_vr --extractor-args "youtube:player_client=android_vr"
+          for vid in aircAruvnKk kJQP7kiw5Fk jNQXAC9IVRw aqz-KE-bpKQ 9bZkp7q19f0; do
+            for client in default web; do
+              echo "=== vid=$vid client=$client" >> report.txt
+              if [ "$client" = "default" ]; then
+                yt-dlp --no-warnings --cookies yt-cookies.txt -F "https://www.youtube.com/watch?v=$vid" > "log.txt" 2>&1
+              else
+                yt-dlp --no-warnings --cookies yt-cookies.txt --extractor-args "youtube:player_client=web" -F "https://www.youtube.com/watch?v=$vid" > "log.txt" 2>&1
+              fi
+              echo "rc=$?" >> report.txt
+              grep -cE "^[0-9]+ +(mp4|webm)" "log.txt" | sed 's/^/videoFormats=/' >> report.txt
+              grep -E "ERROR|WARNING" "log.txt" | head -2 >> report.txt
+              echo "" >> report.txt
+            done
+          done
       - name: Publish report
         env:
           GH_TOKEN: ${{ github.token }}
