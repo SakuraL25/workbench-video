@@ -9,35 +9,39 @@ def get(url, timeout=25):
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.status, r.read().decode('utf-8', 'replace')
 
-print('== instance list')
+status, body = get('https://piped.video/api/v1/instances')
+print('status', status, 'len', len(body))
+print('raw head', body[:300].replace('\n', ' '))
+apis = []
 try:
-    status, body = get('https://piped.video/api/v1/instances')
     data = json.loads(body)
-    apis = []
-    for name, info in (data or {}).items():
-        api = (info or {}).get('api_url')
-        if api:
-            apis.append((name, api))
-    print('instances', len(apis))
-    for name, api in apis[:20]:
-        print('  ', name, api)
+    if isinstance(data, list):
+        for info in data:
+            api = (info or {}).get('api_url')
+            name = (info or {}).get('name') or api
+            if api:
+                apis.append((name, api))
+    elif isinstance(data, dict):
+        for name, info in data.items():
+            api = (info or {}).get('api_url') if isinstance(info, dict) else None
+            if api:
+                apis.append((name, api))
 except Exception as exc:
-    print('listFAIL', str(exc)[:160])
-    apis = []
-
-print('== probing instances')
-best = []
-for name, api in apis[:20]:
+    print('parseErr', str(exc)[:120])
+print('apis', len(apis))
+for n, a in apis[:25]:
+    print('  ', str(n)[:30], a)
+print('== probe')
+for name, api in apis[:12]:
     url = api.rstrip('/') + '/streams/' + VIDEO
     try:
-        status, body = get(url, timeout=20)
-        d = json.loads(body)
+        s, b = get(url, timeout=20)
+        d = json.loads(b)
         vs = d.get('videoStreams') or []
-        print(name, 'http', status, 'streams', len(vs), 'title', str(d.get('title'))[:40])
+        print(name, 'http', s, 'streams', len(vs))
         if vs:
-            best.append({'name': name, 'api': api, 'url': vs[0].get('url'), 'quality': vs[0].get('quality'), 'title': d.get('title')})
-            print('   WINNER', vs[0].get('quality'), str(vs[0].get('url'))[:120])
+            print('   WINNER', vs[0].get('quality'), str(vs[0].get('url'))[:130])
+            print('   title', str(d.get('title'))[:60])
             break
     except Exception as exc:
-        print(name, 'FAIL', str(exc)[:90])
-print('best', json.dumps(best)[:600])
+        print(name, 'FAIL', str(exc)[:80])
