@@ -34,56 +34,35 @@ jobs:
           YT_COOKIES_B64: ${{ secrets.YT_COOKIES_B64 }}
         run: |
           echo "$YT_COOKIES_B64" | base64 -d > yt-cookies.txt
+          tr -d '\r' < yt-cookies.txt > yt2.txt && mv yt2.txt yt-cookies.txt
           wc -l yt-cookies.txt
-          grep -c "SESSDATA|SID" yt-cookies.txt || true
-      - name: Diagnose
+          grep -o "LOGIN_INFO\|VISITOR_INFO1_LIVE\|__Secure-3PSID" yt-cookies.txt | sort | uniq -c
+      - name: Probe
         run: |
           set +e
           : > report.txt
-          echo "=== yt-dlp verbose (web client + pot)" >> report.txt
-          yt-dlp -v --cookies yt-cookies.txt --extractor-args "youtube:player_client=web" -F "https://www.youtube.com/watch?v=aircAruvnKk" > log1.txt 2>&1
-          grep -iE "logged in|cookies|Sign in|playability|pot|visitor" log1.txt | head -12 >> report.txt
-          grep -E "^[0-9]+ +(mp4|webm)" log1.txt | head -4 >> report.txt
-          echo "" >> report.txt
-          echo "=== direct player API with cookie + pot" >> report.txt
-          node -e "
-const fs = require('fs');
-const jar = {};
-for (const line of fs.readFileSync('yt-cookies.txt','utf8').split(/\r?\n/)) {
-  if (!line || line.startsWith('#')) continue;
-  const p = line.split('\t');
-  if (p.length >= 7 && p[5] && p[6]) jar[p[5]] = p[6];
-}
-const cookie = Object.entries(jar).map(([k,v]) => k + '=' + v).join('; ');
-const vd = jar.VISITOR_INFO1_LIVE || '';
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-(async () => {
-  try {
-    const r = await fetch('http://127.0.0.1:4416/get_pot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content_binding: 'AAAA', id: '1' }) });
-    const j = await r.json().catch(() => ({}));
-    console.log('potStatus=' + r.status + ' hasToken=' + !!j.token);
-    const token = j.token || '';
-    const body = {
-      context: { client: { clientName: 'WEB', clientVersion: '2.20240101.00.00', hl: 'en', gl: 'US', visitorData: vd }, user: { lockedSafetyMode: false }, request: { useSsl: true } },
-      videoId: 'aircAruvnKk',
-      contentCheckOk: true,
-      racyCheckOk: true,
-      serviceIntegrityDimensions: { poToken: token ? { pot: token } : undefined },
-    };
-    const r2 = await fetch('https://www.youtube.com/youtubei/v1/player?key=AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'User-Agent': UA, Cookie: cookie, 'X-Goog-Visitor-Id': vd, 'Origin': 'https://www.youtube.com' },
-      body: JSON.stringify(body),
-    });
-    const j2 = await r2.json();
-    const sd = j2.streamingData || {};
-    console.log('player http=' + r2.status + ' status=' + (j2.playabilityStatus && j2.playabilityStatus.status) + ' reason=' + String(j2.playabilityStatus && j2.playabilityStatus.reason || '').slice(0,150) + ' formats=' + ((sd.formats||[]).length + (sd.adaptiveFormats||[]).length));
-    console.log('accountName=' + String(j2.videoDetails && j2.videoDetails.author || ''));
-  } catch (e) { console.log('ERR ' + String(e.message).slice(0,160)); }
-})();
-" >> report.txt 2>&1
+          VD=$(grep VISITOR_INFO1_LIVE yt-cookies.txt | head -1 | cut -f7)
+          echo "visitorData=$VD" >> report.txt
+          for args in \
+            "youtube:player_client=web,visitor_data=$VD,po_token=web.gvs" \
+            "youtube:player_client=mweb,visitor_data=$VD,po_token=mweb" \
+            "youtube:player_client=web_embedded,visitor_data=$VD,po_token=web_embedded" \
+            "youtube:player_client=tv,visitor_data=$VD,po_token=tv" \
+            "youtube:player_client=ios,visitor_data=$VD,po_token=ios" \
+            "youtube:player_client=android_vr,visitor_data=$VD,po_token=android_vr" ; do
+            echo "=== $args" >> report.txt
+            yt-dlp --no-warnings --cookies yt-cookies.txt --extractor-args "$args" -F "https://www.youtube.com/watch?v=aircAruvnKk" > log.txt 2>&1
+            echo "rc=$?" >> report.txt
+            grep -cE "^[0-9]+ +(mp4|webm)" log.txt | sed 's/^/videoFormats=/' >> report.txt
+            grep -E "ERROR" log.txt | head -1 >> report.txt
+            echo "" >> report.txt
+          done
+          echo "=== default with visitor" >> report.txt
+          yt-dlp --no-warnings --cookies yt-cookies.txt --extractor-args "youtube:visitor_data=$VD" -F "https://www.youtube.com/watch?v=aircAruvnKk" > log2.txt 2>&1
+          grep -cE "^[0-9]+ +(mp4|webm)" log2.txt | sed 's/^/videoFormats=/' >> report.txt
+          grep -E "ERROR|pot:bgutil" log2.txt | head -3 >> report.txt
           cat report.txt
-      - name: Publish report
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
