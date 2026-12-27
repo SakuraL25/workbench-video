@@ -9,27 +9,18 @@ permissions:
 jobs:
   ytcheck:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install playwright
-        run: |
-          python -m pip install --upgrade playwright
-          python -m playwright install --with-deps chromium
-      - name: Write cookies
-        env:
-          YT_COOKIES_B64: ${{ secrets.YT_COOKIES_B64 }}
-        run: |
-          echo "$YT_COOKIES_B64" | base64 -d > yt-cookies.txt
-          tr -d '\r' < yt-cookies.txt > yt2.txt && mv yt2.txt yt-cookies.txt
-          wc -l yt-cookies.txt
-      - name: Real browser probe
+      - name: Test cobalt instances
         run: |
           set +e
-          python scripts/yt-probe.py > report.txt 2>&1
+          : > report.txt
+          for host in https://co.wuk.sh https://api.cobalt.tools https://cobalt.api.timelessnesses.me; do
+            echo "=== $host" >> report.txt
+            curl -sS --max-time 30 -X POST "$host/" -H 'Accept: application/json' -H 'Content-Type: application/json' -d '{"url":"https://www.youtube.com/watch?v=aircAruvnKk","videoQuality":"1080"}' -w '\nhttp=%{http_code}\n' >> report.txt 2>&1 | head -c 500
+            echo "" >> report.txt
+          done
           cat report.txt
       - name: Publish
         env:
