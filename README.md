@@ -6,9 +6,9 @@
 
 ## 工作方式
 
-- 每 30 分钟跑一次 src/run.mjs；B 站和 YouTube 的「有没有发新视频」由列表接口 / RSS 判断
-- B 站：WBI 签名列表接口 + 登录 cookie（BILI_COOKIE），yt-dlp 带 cookie 下载，最高 1080p
-- YouTube：频道 RSS 检测更新；下载需要 YT_COOKIES_B64
+- 每 30 分钟跑一次 src/run.mjs
+- B 站：WBI 签名列表接口 + 登录 cookie（BILI_COOKIE），yt-dlp 带 cookie 下载，最高 1080p —— **已跑通**
+- YouTube：频道 RSS 检测新视频（不需要 cookie）；**下载目前被 YouTube 反爬挡住**，见下方说明
 - 超过约 1.9GB 的视频用 ffmpeg 无损分段，保证每段小于 Telegram 免费账号 2GB 单文件上限
 - 用 gramjs 和账号 session 上传到私密频道；上传前扫描最近消息去重，支持分段续传
 - 状态写到 status 分支（每次运行强制更新），工作台通过 /api/info/archive 读取
@@ -37,8 +37,29 @@ YouTube 用 platform: "youtube" + channelId（UC 开头）。since 用 YYYY-MM-D
 | TG_API_ID / TG_API_HASH | Telegram 账号凭据 |
 | TG_SESSION | gramjs StringSession（等同账号登录态，泄露后请在 Telegram 设置里终止其他登录） |
 | BILI_COOKIE | B 站 Cookie 字符串（含 SESSDATA、bili_jct、DedeUserID）。没有它 GitHub 机房 IP 会被 B 站风控（-352/412） |
-| YT_COOKIES_B64 | 可选，YouTube cookies.txt 的 base64；下载 YouTube 视频需要 |
+| YT_COOKIES_B64 | YouTube cookies.txt 的 base64（已配置，但当前下载仍被 YouTube 反爬挡住） |
 | TG_CHANNEL | 可选，默认 5964991906 |
+
+## YouTube 下载目前的结论（2026-12-27 实测）
+
+已排除的可能：
+
+- 不是 cookie 问题：登录 cookie 完整（.youtube.com 有 SID / __Secure-3PSID / LOGIN_INFO / PREF），带 cookie 时不再报 "Sign in to confirm you're not a bot"
+- 不是缺 PO token：GitHub Actions 里起了 bgutil-ytdlp-pot-provider（Docker 镜像），日志确认生成了 gvs PO Token
+- 不是 visitor data 不匹配：把 cookie 里的 VISITOR_INFO1_LIVE 显式作为 visitor_data 传入，仍然无效
+- 不是本机 IP 问题：本机直连和走 Clash 代理结果一样
+- 不是客户端问题：web / web_creator / web_embedded / mweb / tv / ios / android_vr / tv_simply / android_vr 全部试过
+
+现象：所有客户端都只返回 storyboard（缩略图），拿不到音视频流，错误是 No player URL available / No video formats found。
+
+结论：YouTube 现在对「非登录浏览器会话 + 数据中心 IP」的组合做了更严格的封堵，单纯 yt-dlp + cookie + POT provider 不够。
+可行的后续方向：
+
+1. 在 runner 上用真实浏览器会话取流（Playwright + 已登录 profile）再交给 yt-dlp
+2. 用住宅 IP 出口的免费额度（Cloudflare WARP / 部分免费代理），但需要额外配置
+3. YouTube 只做「检测新视频 + 记录链接」，下载改走别的通道
+
+B 站链路不受影响，已经完全跑通。
 
 ## 状态
 
