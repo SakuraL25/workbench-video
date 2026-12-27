@@ -4,45 +4,40 @@ import urllib.request
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 VIDEO = 'aircAruvnKk'
 
-instances = [
-    'https://pipedapi.adminforge.de',
-    'https://pipedapi.leptons.xyz',
-    'https://pipedapi.kavin.rocks',
-    'https://pipedapi.reallyaweso.me',
-    'https://pipedapi-libre.kavin.rocks',
-    'https://pipedapi.drgns.space',
-    'https://pipedapi.darkness.services',
-    'https://pipedapi.privacydev.net',
-]
+def get(url, timeout=25):
+    req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'application/json'})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.status, r.read().decode('utf-8', 'replace')
 
-print('== direct instance api attempts')
-for inst in instances:
-    url = inst + '/streams/' + VIDEO
-    try:
-        req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'application/json'})
-        with urllib.request.urlopen(req, timeout=20) as r:
-            body = r.read().decode('utf-8', 'replace')
-        data = json.loads(body)
-        vstreams = data.get('videoStreams') or []
-        print(inst, 'http', r.status, 'title', str(data.get('title'))[:50], 'videoStreams', len(vstreams))
-        for s in vstreams[:2]:
-            print('   ', s.get('quality'), s.get('videoOnly'), str(s.get('url'))[:100])
-    except Exception as exc:
-        print(inst, 'FAIL', str(exc)[:120])
+print('== instance list')
+try:
+    status, body = get('https://piped.video/api/v1/instances')
+    data = json.loads(body)
+    apis = []
+    for name, info in (data or {}).items():
+        api = (info or {}).get('api_url')
+        if api:
+            apis.append((name, api))
+    print('instances', len(apis))
+    for name, api in apis[:20]:
+        print('  ', name, api)
+except Exception as exc:
+    print('listFAIL', str(exc)[:160])
+    apis = []
 
-print('== instance list sources')
-for list_url in [
-    'https://piped-instances.kavin.rocks/',
-    'https://raw.githubusercontent.com/wiki/TeamPiped/Piped-Frontend/Instances.md',
-    'https://piped.video/api/v1/instances',
-]:
+print('== probing instances')
+best = []
+for name, api in apis[:20]:
+    url = api.rstrip('/') + '/streams/' + VIDEO
     try:
-        req = urllib.request.Request(list_url, headers={'User-Agent': UA})
-        with urllib.request.urlopen(req, timeout=20) as r:
-            body = r.read().decode('utf-8', 'replace')
-        print(list_url, 'http', r.status, 'bytes', len(body))
-        names = [w for w in body.split() if 'pipedapi' in w][:12]
-        for n in names:
-            print('   ', n[:110])
+        status, body = get(url, timeout=20)
+        d = json.loads(body)
+        vs = d.get('videoStreams') or []
+        print(name, 'http', status, 'streams', len(vs), 'title', str(d.get('title'))[:40])
+        if vs:
+            best.append({'name': name, 'api': api, 'url': vs[0].get('url'), 'quality': vs[0].get('quality'), 'title': d.get('title')})
+            print('   WINNER', vs[0].get('quality'), str(vs[0].get('url'))[:120])
+            break
     except Exception as exc:
-        print(list_url, 'FAIL', str(exc)[:120])
+        print(name, 'FAIL', str(exc)[:90])
+print('best', json.dumps(best)[:600])
