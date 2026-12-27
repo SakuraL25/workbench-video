@@ -1,5 +1,4 @@
 import json
-import sys
 
 from playwright.sync_api import sync_playwright
 
@@ -12,10 +11,13 @@ for line in open('yt-cookies.txt', encoding='utf-8').read().splitlines():
         jar[parts[5]] = parts[6]
 
 YT_NAMES = {'VISITOR_INFO1_LIVE', 'LOGIN_INFO', 'PREF', 'YSC', 'SID', '__Secure-3PSID', '__Secure-1PSID', 'HSID', 'SSID', 'APISID', 'SAPISID', '__Secure-1PAPISID', '__Secure-3PAPISID', '__Secure-1PSIDTS', '__Secure-3PSIDTS', '__Secure-1PSIDCC', '__Secure-3PSIDCC', 'SIDCC', 'VISITOR_PRIVACY_METADATA', '__Secure-YNID', '__Secure-ROLLOUT_TOKEN'}
+
 cookies = []
 for name, value in jar.items():
-    domain = '.youtube.com' if name in YT_NAMES else '.google.com'
-    cookies.append({'name': name, 'value': value, 'domain': domain, 'path': '/'})
+    if name in YT_NAMES:
+        cookies.append({'name': name, 'value': value, 'url': 'https://www.youtube.com/', 'path': '/'})
+    else:
+        cookies.append({'name': name, 'value': value, 'url': 'https://www.google.com/', 'path': '/'})
 
 streams = []
 ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -37,7 +39,7 @@ with sync_playwright() as pw:
     except Exception as exc:
         print('gotoErr', str(exc)[:140])
     print('final url', page.url)
-    page.wait_for_timeout(10000)
+    page.wait_for_timeout(12000)
     print('title', page.title())
     print('googlevideo streams', len(streams))
     for s in streams[:3]:
@@ -49,7 +51,8 @@ with sync_playwright() as pw:
             sd = pr.get('streamingData') or {}
             fm = list(sd.get('formats') or []) + list(sd.get('adaptiveFormats') or [])
             print('formats', len(fm))
-            print('playability', (pr.get('playabilityStatus') or {}).get('status'), str((pr.get('playabilityStatus') or {}).get('reason'))[:100])
+            ps = pr.get('playabilityStatus') or {}
+            print('playability', ps.get('status'), str(ps.get('reason'))[:100])
             for f in fm[:3]:
                 print('  fmt', f.get('itag'), str(f.get('mimeType'))[:40], str(f.get('url'))[:80])
     except Exception as exc:
