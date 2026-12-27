@@ -9,16 +9,24 @@ permissions:
 jobs:
   ytcheck:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Test cobalt instances
+      - name: Scan cobalt instances
         run: |
           set +e
           : > report.txt
-          for host in https://co.wuk.sh https://api.cobalt.tools https://cobalt.api.timelessnesses.me; do
+          for host in \
+            https://cobalt-api.kwiatekmiki.com \
+            https://cobalt-api.meowing.de \
+            https://cobalt.api.timelessnesses.me \
+            https://api.cobalt.best \
+            https://cobalt-backend.canine.tools \
+            https://cobalt.directory \
+            https://cobalt.unaone.de \
+            https://co.wuk.sh ; do
             echo "=== $host" >> report.txt
-            curl -sS --max-time 30 -X POST "$host/" -H 'Accept: application/json' -H 'Content-Type: application/json' -d '{"url":"https://www.youtube.com/watch?v=aircAruvnKk","videoQuality":"1080"}' -w '\nhttp=%{http_code}\n' >> report.txt 2>&1 | head -c 500
+            timeout 35 curl -sS --max-time 30 -X POST "$host/" -H 'Accept: application/json' -H 'Content-Type: application/json' -d '{"url":"https://www.youtube.com/watch?v=aircAruvnKk","videoQuality":"1080"}' -w '\nhttp=%{http_code}\n' 2>&1 | head -c 420 >> report.txt
             echo "" >> report.txt
           done
           cat report.txt
