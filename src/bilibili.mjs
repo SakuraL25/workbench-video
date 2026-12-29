@@ -78,9 +78,9 @@ function mapVideo(v) {
   }
 }
 
-async function listViaWbi(mid, cookie) {
+async function listViaWbi(mid, cookie, pn = 1) {
   const keys = await getWbiKeys(cookie)
-  const query = signParams({ mid: String(mid), ps: '30', pn: '1', order: 'pubdate', platform: 'web', web_location: '1550101', order_avoided: 'true' }, keys.img, keys.sub)
+  const query = signParams({ mid: String(mid), ps: '30', pn: String(pn), order: 'pubdate', platform: 'web', web_location: '1550101', order_avoided: 'true' }, keys.img, keys.sub)
   const j = await fetchJson('https://api.bilibili.com/x/space/wbi/arc/search?' + query, {
     headers: {
       'User-Agent': UA,
@@ -96,7 +96,7 @@ async function listViaWbi(mid, cookie) {
     throw new Error('B 站列表接口 ' + j.code + '：' + (j.message || '') + hint)
   }
   const vlist = j?.data?.list?.vlist || []
-  return vlist.map(mapVideo).filter(Boolean)
+  return { list: vlist.map(mapVideo).filter(Boolean), total: Number(j?.data?.page?.count || 0) }
 }
 
 function isPostDynamic(type) {
@@ -193,6 +193,47 @@ export function parseBvidFromText(text) {
   return m ? m[0] : null
 }
 
+// 2026-12-30 用户要求「一键下载」：翻页列出这个 UP 的全部投稿（30 条/页，按发布时间倒序）。
+// 和 listBilibili 的区别：那个只拿第一页（每天监测只要最新 30 条就够），这个要全部。
+export async function listBilibiliAll(creator, opts = {}) {
+  const mid = String(creator.mid || creator.id || '').replace(/^bili:/, '').replace(/\D/g, '')
+  if (!mid) throw new Error('B 站博主缺少 mid')
+  const cookie = normalizeCookie(opts.cookie)
+  let first = null
+  let lastErr = null
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      first = await listViaWbi(mid, cookie, 1)
+      lastErr = null
+      break
+    } catch (e) {
+      lastErr = e
+      if (attempt === 0 && !cookie) throw new Error('B 站需要登录 cookie（BILI_COOKIE 未配置），匿名访问会被风控')
+      await sleep(1500 * (attempt + 1))
+    }
+  }
+  if (!first) throw new Error('B 站列表失败：' + (lastErr && lastErr.message ? lastErr.message : String(lastErr)))
+  if (!first.list.length) throw new Error('B 站列表为空')
+  const total = Number(first.total || 0)
+  const byId = new Map()
+  for (const v of first.list) byId.set(v.id, v)
+  // 保险：最多翻 200 页（6000 条），避免异常账号把任务拖死
+  const pages = Math.min(200, Math.max(1, Math.ceil(total / 30)))
+  for (let pn = 2; pn <= pages; pn++) {
+    await sleep(350)
+    let page = null
+    let pageErr = null
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try { page = await listViaWbi(mid, cookie, pn); pageErr = null; break }
+      catch (e) { pageErr = e; await sleep(1200 * (attempt + 1)) }
+    }
+    if (!page) throw new Error('B 站第 ' + pn + ' 页列表失败：' + (pageErr && pageErr.message ? pageErr.message : String(pageErr)))
+    if (!page.list.length) break
+    for (const v of page.list) byId.set(v.id, v)
+  }
+  return { videos: [...byId.values()], total }
+}
+
 export async function listBilibili(creator, opts = {}) {
   const mid = String(creator.mid || creator.id || '').replace(/^bili:/, '').replace(/\D/g, '')
   if (!mid) throw new Error('B 站博主缺少 mid')
@@ -200,7 +241,7 @@ export async function listBilibili(creator, opts = {}) {
   let lastErr = null
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const list = await listViaWbi(mid, cookie)
+      const { list } = await listViaWbi(mid, cookie)
       if (!list.length) throw new Error('B 站列表为空')
       return list
     } catch (e) {
