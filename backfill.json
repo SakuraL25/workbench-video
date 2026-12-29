@@ -1,14 +1,4 @@
 {
   "version": 1,
-  "jobs": [
-    {
-      "id": "bili:1638189034",
-      "platform": "bilibili",
-      "mid": "1638189034",
-      "name": "蒋校",
-      "url": "https://space.bilibili.com/1638189034/video",
-      "createdAt": "2026-12-29T16:46:35.678Z",
-      "done": false
-    }
-  ]
+  "jobs": []
 }
