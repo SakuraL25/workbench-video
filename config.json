@@ -15,5 +15,5 @@
   "backfillVideosPerRun": 0,
   "runBudgetMinutes": 150,
   "downloadConcurrency": 2,
-  "uploadWorkers": 1
+  "uploadWorkers": 8
 }
