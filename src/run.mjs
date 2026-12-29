@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { dateKey, todayKey, readJson, readJsonIfExists, writeJson, formatBytes, sanitizeError, truncate } from './util.mjs'
-import { listBilibili, listBilibiliDynamics, fetchBilibiliView, parseBvidFromText, writeCookieFile } from './bilibili.mjs'
+import { listBilibili, listBilibiliAll, listBilibiliDynamics, fetchBilibiliView, parseBvidFromText, writeCookieFile } from './bilibili.mjs'
 import { listYouTube, fetchYoutubeOEmbed, youtubeIdFromText } from './youtube.mjs'
 import { connectTelegram, parseProxy, findChannel, scanSavedParts, scanIsComplete, sendVideoPart } from './telegram.mjs'
 import { downloadVideo, splitToFit, buildCaption } from './media.mjs'
@@ -13,6 +13,7 @@ const CONFIG = readJson(path.join(ROOT, 'config.json'))
 const WATCHLIST = readJson(path.join(ROOT, 'watchlist.json'))
 const STATE_FILE = path.join(ROOT, 'state.json')
 const STATUS_FILE = path.join(ROOT, 'status.json')
+const BACKFILL_FILE = path.join(ROOT, 'backfill.json')
 const DRY_RUN = process.env.DRY_RUN === '1'
 
 function log(...args) {
@@ -100,6 +101,11 @@ async function main() {
 
   const state = normalizeState(readJsonIfExists(STATE_FILE, { version: 1, saved: {}, failures: {}, creators: {} }))
   const beforeSnapshot = JSON.stringify({ saved: state.saved, failures: state.failures, creators: state.creators })
+  // 2026-12-30「一键下载」：backfill.json 里的每个 job = 把这个 UP 的全部投稿都存到 Telegram。
+  // 信息站的「一键下载」按钮会写这个文件并 dispatch；每跑一轮处理一部分，全部处理完自动标记 done。
+  const backfillDoc = readJsonIfExists(BACKFILL_FILE, { version: 1, jobs: [] })
+  const backfillJobs = Array.isArray(backfillDoc.jobs) ? backfillDoc.jobs : []
+  const runStartedAt = Date.now()
   const creators = (WATCHLIST.creators || []).filter(c => c && c.enabled !== false)
   if (!creators.length) throw new Error('watchlist.json 里没有启用的博主')
 
@@ -167,6 +173,46 @@ async function main() {
     const candidates = eligible.filter(v => Number(state.failures[v.key]?.attempts || 0) < maxAttempts)
     log('待归档候选 ' + candidates.length + ' 条（跳过已保存/已超重试上限）')
 
+    // —— 一键下载：把 backfill 任务里每个 UP 的全部投稿都列出来（翻页；只算还没存的）——
+    const backfillData = []
+    for (const job of backfillJobs) {
+      if (!job) continue
+      const mid = String(job.mid || '').replace(/\D/g, '')
+      const cid = 'bili:' + mid
+      if (job.done) {
+        backfillData.push({ job, id: cid, mid, name: job.name || ('B站 ' + mid), videos: null, done: true, error: null })
+        continue
+      }
+      if (!mid) {
+        backfillData.push({ job, id: 'bili:', mid: '', name: job.name || 'B站', videos: [], done: false, error: '缺少 mid' })
+        continue
+      }
+      try {
+        const all = await listBilibiliAll({ platform: 'bilibili', mid, name: job.name }, { cookie: biliCookie })
+        const videos = all.videos.map(v => ({ ...v, key: v.key || ('bili:' + v.id), creatorId: cid, creatorName: job.name || v.author || cid }))
+        delete job.lastError
+        backfillData.push({ job, id: cid, mid, name: job.name || videos[0]?.author || cid, videos, done: false, error: null })
+        log('[backfill ' + cid + '] 全量投稿 ' + videos.length + ' 条（接口总数 ' + all.total + '）')
+      } catch (e) {
+        const err = sanitizeError(e)
+        job.lastError = err
+        backfillData.push({ job, id: cid, mid, name: job.name || ('B站 ' + mid), videos: [], done: false, error: err })
+        log('[backfill ' + cid + '] 全量列表失败：' + err)
+      }
+    }
+    const backfillVideos = []
+    for (const item of backfillData) {
+      if (item.error || !item.videos) continue
+      for (const v of item.videos) {
+        if (state.saved[v.key]) continue
+        if (Number(state.failures[v.key]?.attempts || 0) >= maxAttempts) continue
+        if (backfillVideos.some(x => x.key === v.key)) continue
+        backfillVideos.push(v)
+      }
+    }
+    backfillVideos.sort((a, b) => (a.publishedTs || 0) - (b.publishedTs || 0))
+    if (backfillData.filter(x => !x.done).length) log('一键下载待处理 ' + backfillVideos.length + ' 条（' + backfillData.filter(x => !x.done && !x.error).length + ' 个 UP）')
+
     const forced = []
     if (!DRY_RUN) {
       const tokens = String(process.env.FORCE_VIDEO || '').split(/[\s,]+/).map(x => x.trim()).filter(Boolean)
@@ -183,12 +229,12 @@ async function main() {
       }
     }
 
-    if (!DRY_RUN && (forced.length || candidates.length)) {
+    if (!DRY_RUN && (forced.length || candidates.length || backfillVideos.length)) {
       try {
         tgClient = await connectTelegram({ apiId, apiHash, session, proxy: parseProxy(process.env.TG_PROXY) })
         tgEntity = await findChannel(tgClient, channelId, channelTitle)
         scan = await scanSavedParts(tgClient, tgEntity, channelId, Number(CONFIG.recentMessagesToScan || 300))
-        for (const v of [...candidates, ...forced]) {
+        for (const v of [...candidates, ...forced, ...backfillVideos]) {
           if (state.saved[v.key]) continue
           const rec = scan[v.key]
           if (rec && scanIsComplete(rec)) {
@@ -207,18 +253,35 @@ async function main() {
       for (const v of forced) {
         if (!state.saved[v.key]) queue.push(v)
       }
+      // 一键下载优先：每轮最多处理 backfillVideosPerRun 条，剩下的下一轮（每 30 分钟）自动继续
+      let backfillCount = 0
+      const backfillLimit = Number(CONFIG.backfillVideosPerRun || 3)
+      for (const v of backfillVideos) {
+        if (state.saved[v.key]) continue
+        if (queue.some(x => x.key === v.key)) continue
+        if (backfillCount >= backfillLimit) break
+        queue.push(v)
+        backfillCount++
+      }
       let normalCount = 0
       const normalLimit = Number(CONFIG.maxVideosPerRun || 2)
       for (const v of candidates) {
         if (state.saved[v.key]) continue
+        if (queue.some(x => x.key === v.key)) continue
         if (normalCount >= normalLimit) break
         queue.push(v)
         normalCount++
       }
-      log('本次处理 ' + queue.length + ' 条（手动 ' + queue.filter(v => forced.some(f => f.key === v.key)).length + ' 条）')
+      log('本次处理 ' + queue.length + ' 条（手动 ' + queue.filter(v => forced.some(f => f.key === v.key)).length + ' 条，一键下载 ' + backfillCount + ' 条）')
 
+      const runBudgetMs = Number(CONFIG.runBudgetMinutes || 150) * 60 * 1000
       for (const v of queue) {
         if (state.saved[v.key]) continue
+        // 留 30 分钟收尾；跑超 150 分钟就不开新视频了，剩下的下一轮继续，避免 Actions 被 180 分钟超时杀掉
+        if (queue.length > 1 && Date.now() - runStartedAt > runBudgetMs) {
+          log('本次已运行超过 ' + Math.round(runBudgetMs / 60000) + ' 分钟，剩下的视频留到下一轮')
+          break
+        }
         const existing = scan[v.key]
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wbv-'))
         try {
@@ -263,6 +326,8 @@ async function main() {
           state.saved[v.key] = savedEntry(v, telegram, size)
           delete state.failures[v.key]
           log('[' + v.key + '] 完成并保存到 Telegram')
+          // 每存完一条就落盘，万一这一轮中途失败/超时，已存的进度不丢
+          writeJson(STATE_FILE, state)
         } catch (e) {
           const prev = state.failures[v.key] || {}
           const attempts = Number(prev.attempts || 0) + 1
@@ -291,6 +356,37 @@ async function main() {
     }
 
     if (DRY_RUN) log('DRY_RUN：跳过 Telegram 与下载')
+
+    // —— 一键下载收尾：统计每个任务已存 / 待处理 / 失败；没有待处理了就标记完成 ——
+    const backfillStatus = backfillData.map(item => {
+      const job = item.job || {}
+      if (item.done) {
+        return {
+          id: item.id, name: item.name, mid: item.mid,
+          total: Number(job.total) || 0, saved: Number(job.saved) || 0, pending: 0, failed: Number(job.failed) || 0,
+          done: true, error: null, createdAt: job.createdAt || null, doneAt: job.doneAt || null, updatedAt: job.updatedAt || null,
+        }
+      }
+      const vids = item.videos || []
+      const saved = vids.filter(v => state.saved[v.key]).length
+      const failed = vids.filter(v => !state.saved[v.key] && Number(state.failures[v.key]?.attempts || 0) >= maxAttempts).length
+      const pending = vids.length - saved - failed
+      let done = false
+      if (!DRY_RUN && !item.error && vids.length > 0 && pending === 0) {
+        done = true
+        job.done = true
+        job.doneAt = new Date().toISOString()
+        job.total = vids.length
+        job.saved = saved
+        job.failed = failed
+      }
+      job.updatedAt = new Date().toISOString()
+      return {
+        id: item.id, name: item.name, mid: item.mid,
+        total: vids.length, saved, pending, failed, done,
+        error: item.error || null, createdAt: job.createdAt || null, doneAt: job.doneAt || null, updatedAt: job.updatedAt,
+      }
+    })
 
     const creatorStatuses = listings.map(info => {
       const c = info.creator
@@ -361,6 +457,7 @@ async function main() {
     const afterSnapshot = JSON.stringify({ saved: state.saved, failures: state.failures, creators: state.creators })
     if (afterSnapshot !== beforeSnapshot) state.updatedAt = new Date().toISOString()
     writeJson(STATE_FILE, state)
+    if (!DRY_RUN && backfillJobs.length) writeJson(BACKFILL_FILE, { ...backfillDoc, version: backfillDoc.version || 1, jobs: backfillJobs })
 
     const status = {
       schema: 1,
@@ -370,6 +467,7 @@ async function main() {
       channel: { id: channelId, title: channelTitle },
       repo: process.env.GITHUB_REPOSITORY || 'SakuraL25/workbench-video',
       creators: creatorStatuses,
+      backfill: backfillStatus,
       totals: { saved: Object.keys(state.saved).length, failures: Object.keys(state.failures).length },
       error: fatalError ? sanitizeError(fatalError) : null,
     }
