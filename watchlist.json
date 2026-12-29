@@ -25,6 +25,15 @@
       "url": "https://space.bilibili.com/21408445/video",
       "since": "2026-12-29",
       "enabled": true
+    },
+    {
+      "id": "bili:3707042982267844",
+      "platform": "bilibili",
+      "name": "闲神",
+      "mid": "3707042982267844",
+      "url": "https://space.bilibili.com/3707042982267844/video",
+      "since": "2026-12-29",
+      "enabled": true
     }
   ]
 }
