@@ -11,5 +11,7 @@
   "timezone": "Asia/Shanghai",
   "statusBranch": "status",
   "recentSavedCount": 3,
-  "historyDays": 7
+  "historyDays": 7,
+  "backfillVideosPerRun": 3,
+  "runBudgetMinutes": 150
 }
