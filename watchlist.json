@@ -34,6 +34,15 @@
       "url": "https://space.bilibili.com/3707042982267844/video",
       "since": "2026-12-29",
       "enabled": true
+    },
+    {
+      "id": "bili:26724303",
+      "platform": "bilibili",
+      "name": "白天帝",
+      "mid": "26724303",
+      "url": "https://space.bilibili.com/26724303/video",
+      "since": "2026-12-29",
+      "enabled": true
     }
   ]
 }
