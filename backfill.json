@@ -1,15 +1,4 @@
 {
   "version": 1,
-  "jobs": [
-    {
-      "id": "bili:263155",
-      "platform": "bilibili",
-      "mid": "263155",
-      "name": "树隐",
-      "url": "https://space.bilibili.com/263155/video",
-      "createdAt": "2026-12-29T16:41:31.996Z",
-      "done": false,
-      "dryTest": true
-    }
-  ]
+  "jobs": []
 }
