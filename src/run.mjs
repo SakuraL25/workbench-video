@@ -321,7 +321,7 @@ async function main() {
               continue
             }
             const caption = buildCaption(v, partNo, parts.length, v.creatorName)
-            const sent = await sendVideoPart(tgClient, tgEntity, parts[i].file, caption)
+            const sent = await sendVideoPart(tgClient, tgEntity, parts[i].file, caption, { workers: Number(CONFIG.uploadWorkers || 1) })
             telegram.push({ part: partNo, messageId: sent.messageId, url: 'https://t.me/c/' + channelId + '/' + sent.messageId, bytes: sent.bytes })
             log('[' + v.key + '] 已上传第 ' + partNo + '/' + parts.length + ' 段（' + formatBytes(sent.bytes) + '）→ 消息 ' + sent.messageId)
           }
