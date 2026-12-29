@@ -61,6 +61,15 @@
       "url": "https://space.bilibili.com/101513971/video",
       "since": "2026-12-30",
       "enabled": true
+    },
+    {
+      "id": "bili:239405659",
+      "platform": "bilibili",
+      "name": "孟哥",
+      "mid": "239405659",
+      "url": "https://space.bilibili.com/239405659/video",
+      "since": "2026-12-30",
+      "enabled": true
     }
   ]
 }
