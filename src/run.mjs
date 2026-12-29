@@ -115,6 +115,9 @@ async function main() {
   let fatalError = null
   let listings = []
   let queue = []
+  let savedThisRun = 0
+  let backfillSavedThisRun = 0
+  let downloadConcurrency = 1
 
   try {
     for (const c of creators) {
@@ -250,18 +253,10 @@ async function main() {
     }
 
     if (!DRY_RUN && tgClient) {
+      // 手动强制最优先；然后日常监测（最多 maxVideosPerRun 条）；最后一键下载（默认不设固定条数上限，
+      // 由 runBudgetMinutes 时间闸门决定这一轮跑多少；跑满时间后自动接下一轮）
       for (const v of forced) {
         if (!state.saved[v.key]) queue.push(v)
-      }
-      // 一键下载优先：每轮最多处理 backfillVideosPerRun 条，剩下的下一轮（每 30 分钟）自动继续
-      let backfillCount = 0
-      const backfillLimit = Number(CONFIG.backfillVideosPerRun || 3)
-      for (const v of backfillVideos) {
-        if (state.saved[v.key]) continue
-        if (queue.some(x => x.key === v.key)) continue
-        if (backfillCount >= backfillLimit) break
-        queue.push(v)
-        backfillCount++
       }
       let normalCount = 0
       const normalLimit = Number(CONFIG.maxVideosPerRun || 2)
@@ -272,16 +267,24 @@ async function main() {
         queue.push(v)
         normalCount++
       }
-      log('本次处理 ' + queue.length + ' 条（手动 ' + queue.filter(v => forced.some(f => f.key === v.key)).length + ' 条，一键下载 ' + backfillCount + ' 条）')
+      let backfillCount = 0
+      const backfillLimit = Number(CONFIG.backfillVideosPerRun || 0)
+      for (const v of backfillVideos) {
+        if (state.saved[v.key]) continue
+        if (queue.some(x => x.key === v.key)) continue
+        if (backfillLimit > 0 && backfillCount >= backfillLimit) break
+        queue.push({ ...v, fromBackfill: true })
+        backfillCount++
+      }
+      // 并发：全是 B站才并行（YouTube 浏览器取流保持串行）；默认 2，最多 4
+      const allBili = queue.every(v => v.platform !== 'youtube')
+      downloadConcurrency = allBili && queue.length > 1 ? Math.max(1, Math.min(4, Number(CONFIG.downloadConcurrency || 1))) : 1
+      log('本次处理 ' + queue.length + ' 条（手动 ' + queue.filter(v => forced.some(f => f.key === v.key)).length + ' 条，日常 ' + normalCount + ' 条，一键下载 ' + backfillCount + ' 条，并发 ' + downloadConcurrency + '）')
 
       const runBudgetMs = Number(CONFIG.runBudgetMinutes || 150) * 60 * 1000
-      for (const v of queue) {
-        if (state.saved[v.key]) continue
-        // 留 30 分钟收尾；跑超 150 分钟就不开新视频了，剩下的下一轮继续，避免 Actions 被 180 分钟超时杀掉
-        if (queue.length > 1 && Date.now() - runStartedAt > runBudgetMs) {
-          log('本次已运行超过 ' + Math.round(runBudgetMs / 60000) + ' 分钟，剩下的视频留到下一轮')
-          break
-        }
+      let queueIndex = 0
+      const processOne = async (v) => {
+        if (state.saved[v.key]) return
         const existing = scan[v.key]
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wbv-'))
         try {
@@ -325,6 +328,8 @@ async function main() {
           telegram.sort((a, b) => a.part - b.part)
           state.saved[v.key] = savedEntry(v, telegram, size)
           delete state.failures[v.key]
+          savedThisRun++
+          if (v.fromBackfill) backfillSavedThisRun++
           log('[' + v.key + '] 完成并保存到 Telegram')
           // 每存完一条就落盘，万一这一轮中途失败/超时，已存的进度不丢
           writeJson(STATE_FILE, state)
@@ -351,6 +356,17 @@ async function main() {
           try { fs.rmSync(dir, { recursive: true, force: true }) } catch { /* ignore */ }
         }
       }
+      const worker = async () => {
+        while (queueIndex < queue.length) {
+          if (queue.length > 1 && Date.now() - runStartedAt > runBudgetMs) {
+            log('本次已运行超过 ' + Math.round(runBudgetMs / 60000) + ' 分钟，剩下的视频留到下一轮')
+            return
+          }
+          const v = queue[queueIndex++]
+          await processOne(v)
+        }
+      }
+      await Promise.all(Array.from({ length: downloadConcurrency }, () => worker()))
     } else if (!DRY_RUN && queue.length) {
       log('Telegram 不可用，跳过 ' + queue.length + ' 条')
     }
@@ -468,11 +484,31 @@ async function main() {
       repo: process.env.GITHUB_REPOSITORY || 'SakuraL25/workbench-video',
       creators: creatorStatuses,
       backfill: backfillStatus,
+      run: { savedThisRun, backfillSavedThisRun, concurrency: downloadConcurrency, startedAt: new Date(runStartedAt).toISOString(), finishedAt: new Date().toISOString() },
       totals: { saved: Object.keys(state.saved).length, failures: Object.keys(state.failures).length },
       error: fatalError ? sanitizeError(fatalError) : null,
     }
     writeJson(STATUS_FILE, status)
     log('状态已写入 status.json；已保存 ' + status.totals.saved + ' 条，失败记录 ' + status.totals.failures + ' 条')
+
+    // 2026-12-30 速度拉满：一键下载还有剩余、且这一轮确实存了视频 → 立刻触发下一轮（不等 30 分钟）
+    const backfillPendingCount = backfillStatus.reduce((n, j) => n + (j.done ? 0 : Number(j.pending || 0)), 0)
+    if (!DRY_RUN && !fatalError && backfillPendingCount > 0 && backfillSavedThisRun > 0 && process.env.GITHUB_ACTIONS === 'true') {
+      const token = process.env.GITHUB_TOKEN
+      const repo = process.env.GITHUB_REPOSITORY
+      if (token && repo) {
+        try {
+          const resp = await fetch('https://api.github.com/repos/' + repo + '/actions/workflows/watch.yml/dispatches', {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ref: process.env.GITHUB_REF_NAME || 'main' }),
+          })
+          log('一键下载还有 ' + backfillPendingCount + ' 条没处理完，已自动触发下一轮（HTTP ' + resp.status + '）')
+        } catch (e) {
+          log('自动触发下一轮失败：' + sanitizeError(e))
+        }
+      }
+    }
 
     if (fatalError) throw fatalError
   } finally {
