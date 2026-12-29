@@ -12,6 +12,6 @@
   "statusBranch": "status",
   "recentSavedCount": 3,
   "historyDays": 7,
-  "backfillVideosPerRun": 3,
+  "backfillVideosPerRun": 10,
   "runBudgetMinutes": 150
 }
