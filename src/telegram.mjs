@@ -91,13 +91,13 @@ export async function scanSavedParts(client, entity, channelId, limit = 300) {
   return out
 }
 
-export async function sendVideoPart(client, entity, filePath, caption) {
+export async function sendVideoPart(client, entity, filePath, caption, opts = {}) {
   const sent = await client.sendFile(entity, {
     file: filePath,
     caption,
     supportsStreaming: true,
     forceDocument: false,
-    workers: 1,
+    workers: Math.max(1, Math.min(16, Number((opts && opts.workers) || 1))),
   })
   if (!sent || !sent.id) throw new Error('Telegram 上传没有返回消息 id')
   return { messageId: Number(sent.id), bytes: fs.statSync(filePath).size }
