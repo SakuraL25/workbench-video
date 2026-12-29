@@ -7,6 +7,15 @@
       "mid": "263155",
       "url": "https://space.bilibili.com/263155/video",
       "since": "2026-12-27T00:00:00+08:00"
+    },
+    {
+      "id": "bili:453485",
+      "platform": "bilibili",
+      "name": "时间神",
+      "mid": "453485",
+      "url": "https://space.bilibili.com/453485/video",
+      "since": "2026-12-29",
+      "enabled": true
     }
   ]
 }
