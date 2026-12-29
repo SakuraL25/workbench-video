@@ -9,6 +9,10 @@ on:
         description: '手动测试：要强制下载的视频链接或 BV 号（可逗号分隔）'
         required: false
         type: string
+      dry_run:
+        description: '只检查列表与状态，不下载也不上传（调试用）'
+        required: false
+        type: boolean
 
 permissions:
   contents: write
@@ -57,6 +61,7 @@ jobs:
           YT_COOKIES_B64: ${{ secrets.YT_COOKIES_B64 }}
           YT_PROXY: ${{ secrets.YT_PROXY }}
           YT_PYTHON: python
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
           FORCE_VIDEO: ${{ inputs.force_video }}
         run: node src/run.mjs
 
@@ -65,7 +70,7 @@ jobs:
         run: |
           git config user.name "workbench-video-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state.json
+          git add state.json backfill.json
           if git diff --cached --quiet; then
             echo "state unchanged"
           else
