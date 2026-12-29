@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T14:14:48.064Z",
+  "updatedAt": "2026-12-29T14:16:37.753Z",
   "saved": {
     "bili:BV1pXm2zgEr9": {
       "key": "bili:BV1pXm2zgEr9",
@@ -36,6 +36,15 @@
     },
     "bili:21408445": {
       "lastError": null
+    },
+    "bili:3707042982267844": {
+      "lastError": null
+    },
+    "bili:26724303": {
+      "lastError": null
+    },
+    "bili:1638189034": {
+      "lastError": "B 站列表失败：B 站列表为空"
     }
   }
 }
