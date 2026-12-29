@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: workbench-video
@@ -24,7 +25,7 @@ concurrency:
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 330
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -62,6 +63,7 @@ jobs:
           YT_PROXY: ${{ secrets.YT_PROXY }}
           YT_PYTHON: python
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          GITHUB_TOKEN: ${{ github.token }}
           FORCE_VIDEO: ${{ inputs.force_video }}
         run: node src/run.mjs
 
