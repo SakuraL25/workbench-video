@@ -43,6 +43,15 @@
       "url": "https://space.bilibili.com/26724303/video",
       "since": "2026-12-29",
       "enabled": true
+    },
+    {
+      "id": "bili:1638189034",
+      "platform": "bilibili",
+      "name": "蒋校",
+      "mid": "1638189034",
+      "url": "https://space.bilibili.com/1638189034/video",
+      "since": "2026-12-29",
+      "enabled": true
     }
   ]
 }
