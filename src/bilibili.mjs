@@ -1,10 +1,17 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import { decodeEntities, parseDuration, sleep } from './util.mjs'
+import { decodeEntities, parseDuration, sleep, truncate } from './util.mjs'
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 const MIXIN_TAB = [46, 47, 18, 2, 53, 8, 23, 32, 15, 50, 10, 31, 58, 3, 45, 35, 27, 43, 5, 49, 33, 9, 42, 19, 29, 28, 14, 39, 12, 38, 41, 13, 37, 48, 7, 16, 24, 55, 40, 61, 26, 17, 0, 1, 60, 51, 30, 4, 22, 25, 54, 21, 56, 59, 6, 63, 57, 62, 11, 36, 20, 34, 44, 52]
 const wbiCache = { at: 0, img: '', sub: '' }
+const DYNAMIC_FEATURES = 'itemOpusStyle,listOnlyfans,opusBigCover,onlyfansVote,forwardListHidden,decorationCard,commentsNewVersion,onlyfansAssetsV2,ugcDelete,onlyfansQaCard'
+// 用户要的是「B站动态」提醒：视频投稿（AV）、直播、合集更新等不算，避免和视频
+const DYNAMIC_SKIP_PREFIXES = [
+  'DYNAMIC_TYPE_NONE', 'DYNAMIC_TYPE_AV', 'DYNAMIC_TYPE_PGC', 'DYNAMIC_TYPE_COURSES',
+  'DYNAMIC_TYPE_LIVE', 'DYNAMIC_TYPE_UGC_SEASON', 'DYNAMIC_TYPE_AD', 'DYNAMIC_TYPE_APPLET',
+  'DYNAMIC_TYPE_SUBSCRIPTION', 'DYNAMIC_TYPE_BANNER',
+]
 
 async function fetchJson(url, opts = {}) {
   const r = await fetch(url, { headers: opts.headers, signal: AbortSignal.timeout(opts.timeoutMs || 25000) })
@@ -90,6 +97,95 @@ async function listViaWbi(mid, cookie) {
   }
   const vlist = j?.data?.list?.vlist || []
   return vlist.map(mapVideo).filter(Boolean)
+}
+
+function isPostDynamic(type) {
+  const t = String(type || '')
+  if (!t) return false
+  return !DYNAMIC_SKIP_PREFIXES.some(p => t === p || t.startsWith(p + '_'))
+}
+
+function dynamicTextOf(item) {
+  const d = item?.modules?.module_dynamic || {}
+  const parts = [
+    d?.desc?.text,
+    d?.major?.opus?.summary?.text,
+    d?.major?.opus?.title,
+    d?.major?.article?.title,
+    d?.major?.archive?.title,
+    d?.major?.draw?.items?.[0]?.description,
+  ]
+  for (const x of parts) {
+    const s = decodeEntities(String(x || '')).replace(/\s+/g, ' ').trim()
+    if (s) return truncate(s, 160)
+  }
+  return ''
+}
+
+function dynamicUrlOf(item) {
+  const jump = String(item?.basic?.jump_url || '').trim()
+  if (jump) return jump.startsWith('//') ? 'https:' + jump : jump
+  const id = String(item?.id_str || '').trim()
+  return id ? 'https://t.bilibili.com/' + id : ''
+}
+
+function mapDynamic(item) {
+  const author = item?.modules?.module_author || {}
+  const sec = Number(author.pub_ts || 0)
+  const id = String(item?.id_str || '').trim()
+  return {
+    id,
+    type: String(item?.type || ''),
+    title: dynamicTextOf(item),
+    url: dynamicUrlOf(item),
+    publishedAt: Number.isFinite(sec) && sec > 0 ? new Date(sec * 1000).toISOString() : null,
+    publishedTs: Number.isFinite(sec) && sec > 0 ? sec * 1000 : null,
+  }
+}
+
+// 2026-12-29 用户要求：视频-下载只提醒「今天有没有发B站动态」，不下载动态内容。
+// 用 GitHub Actions 已有的 BILI_COOKIE + WBI 签名请求空间动态；非视频动态才计入。
+export async function listBilibiliDynamics(creator, opts = {}) {
+  const mid = String(creator.mid || creator.id || '').replace(/^bili:/, '').replace(/\D/g, '')
+  if (!mid) throw new Error('B 站博主缺少 mid')
+  const cookie = normalizeCookie(opts.cookie)
+  if (!cookie) throw new Error('B 站动态监测需要登录 cookie（BILI_COOKIE 未配置）')
+  const keys = await getWbiKeys(cookie)
+  const query = signParams({
+    host_mid: mid,
+    offset: '',
+    timezone_offset: '-480',
+    platform: 'web',
+    web_location: '333.1387',
+    features: DYNAMIC_FEATURES,
+  }, keys.img, keys.sub)
+  const headers = {
+    'User-Agent': UA,
+    Referer: 'https://space.bilibili.com/' + mid + '/dynamic',
+    Origin: 'https://space.bilibili.com',
+    Accept: 'application/json, text/plain, */*',
+    'Accept-Language': 'zh-CN,zh;q=0.9',
+    Cookie: cookie,
+  }
+  let lastErr = null
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const j = await fetchJson('https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?' + query, { headers })
+      if (j.code !== 0) {
+        const hint = j.code === -352 ? '（风控，cookie 可能失效）' : (j.code === -101 ? '（需要登录 cookie）' : '')
+        throw new Error('B 站动态接口 ' + j.code + '：' + (j.message || '') + hint)
+      }
+      const items = Array.isArray(j?.data?.items) ? j.data.items : []
+      return items
+        .filter(it => it && isPostDynamic(it.type))
+        .map(mapDynamic)
+        .filter(it => it.id && it.publishedTs && it.url)
+    } catch (e) {
+      lastErr = e
+      await sleep(1500 * (attempt + 1))
+    }
+  }
+  throw new Error('读取 B 站动态失败：' + (lastErr && lastErr.message ? lastErr.message : String(lastErr)))
 }
 
 export function parseBvidFromText(text) {

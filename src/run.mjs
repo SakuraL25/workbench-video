@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { dateKey, todayKey, readJson, readJsonIfExists, writeJson, formatBytes, sanitizeError, truncate } from './util.mjs'
-import { listBilibili, fetchBilibiliView, parseBvidFromText, writeCookieFile } from './bilibili.mjs'
+import { listBilibili, listBilibiliDynamics, fetchBilibiliView, parseBvidFromText, writeCookieFile } from './bilibili.mjs'
 import { listYouTube, fetchYoutubeOEmbed, youtubeIdFromText } from './youtube.mjs'
 import { connectTelegram, parseProxy, findChannel, scanSavedParts, scanIsComplete, sendVideoPart } from './telegram.mjs'
 import { downloadVideo, splitToFit, buildCaption } from './media.mjs'
@@ -114,7 +114,7 @@ async function main() {
     for (const c of creators) {
       const cid = creatorIdOf(c)
       const meta = state.creators[cid] || (state.creators[cid] = { lastError: null })
-      const info = { id: cid, creator: c, list: [], error: null, checkedAt: new Date().toISOString() }
+      const info = { id: cid, creator: c, list: [], dynamics: [], error: null, dynamicsError: null, checkedAt: new Date().toISOString() }
       try {
         const rawList = c.platform === 'bilibili'
           ? await listBilibili(c, { cookie: biliCookie, ytDlp })
@@ -137,6 +137,16 @@ async function main() {
       if (!info.error) {
         const todayCount = info.list.filter(v => v.publishedTs && dateKey(v.publishedTs) === today).length
         log('[' + cid + '] ' + (c.name || cid) + '：抓到 ' + info.list.length + ' 条，今日 ' + todayCount + ' 条')
+      }
+      if (c.platform === 'bilibili') {
+        try {
+          info.dynamics = await listBilibiliDynamics(c, { cookie: biliCookie })
+        } catch (e) {
+          info.dynamicsError = sanitizeError(e)
+          log('[' + cid + '] 动态检查失败：' + info.dynamicsError)
+        }
+        const todayDynamics = info.dynamics.filter(d => d.publishedTs && dateKey(d.publishedTs) === today)
+        if (!info.dynamicsError) log('[' + cid + '] 动态：今日 ' + todayDynamics.length + ' 条')
       }
       listings.push(info)
     }
@@ -303,6 +313,9 @@ async function main() {
         }
       }
       const todayList = info.list.filter(v => v.publishedTs && dateKey(v.publishedTs) === today).map(mapV)
+      const todayDynamics = (info.dynamics || [])
+        .filter(d => d.publishedTs && dateKey(d.publishedTs) === today)
+        .sort((a, b) => (b.publishedTs || 0) - (a.publishedTs || 0))
       const history = []
       const historyDays = Number(CONFIG.historyDays || 7)
       for (let i = historyDays - 1; i >= 0; i--) {
@@ -331,7 +344,14 @@ async function main() {
         since: sinceDate,
         checkedAt: info.checkedAt,
         error: info.error || null,
-        today: { date: today, posted: todayList.length, saved: todayList.filter(v => v.saved).length, videos: todayList },
+        today: {
+          date: today,
+          posted: todayList.length,
+          saved: todayList.filter(v => v.saved).length,
+          videos: todayList,
+          dynamics: { posted: todayDynamics.length, latest: todayDynamics[0] || null },
+          dynamicsError: info.dynamicsError || null,
+        },
         history,
         latest: info.list.length ? mapV(info.list[0]) : null,
         recentSaved,
