@@ -36,7 +36,7 @@ YouTube 用 platform: "youtube" + channelId（UC 开头）。since 用 YYYY-MM-D
 | 名称 | 说明 |
 | --- | --- |
 | TG_API_ID / TG_API_HASH | Telegram 账号凭据 |
-| TG_SESSION | gramjs StringSession（等同账号登录态，泄露后请在 Telegram 设置里终止其他登录） |
+| TG_SESSION | gramjs StringSession（等同账号登录态，泄露后请在 Telegram 设置里终止其他登录）。**必须是为 GitHub Actions 单独登录的 session，不要复用本机工作台正在用的 session；共用同一个 auth key 会触发 406 AUTH_KEY_DUPLICATED。** |
 | BILI_COOKIE | B 站 Cookie 字符串（含 SESSDATA、bili_jct、DedeUserID）。没有它 GitHub 机房 IP 会被 B 站风控（-352/412） |
 | YT_COOKIES_B64 | YouTube cookies.txt 的 base64（.youtube.com + .google.com + .google.com.hk 的完整登录态） |
 | YT_PROXY | 可选。YouTube 取流的出口代理（http:// 或 socks5://）；出口 IP 被 YouTube 标记时需要换 |
