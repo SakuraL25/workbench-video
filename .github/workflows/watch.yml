@@ -32,6 +32,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Sync to latest ref
+        # A queued or delayed run still carries the head SHA from dispatch time.
+        # Sync before watching so state.json is never committed on a stale base.
+        run: |
+          git fetch origin "$GITHUB_REF"
+          git reset --hard FETCH_HEAD
+          git log -1 --oneline
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
