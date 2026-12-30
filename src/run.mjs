@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { dateKey, todayKey, readJson, readJsonIfExists, writeJson, formatBytes, sanitizeError, truncate } from './util.mjs'
-import { listBilibili, listBilibiliAll, listBilibiliDynamics, fetchBilibiliView, parseBvidFromText, writeCookieFile } from './bilibili.mjs'
+import { listBilibili, listBilibiliAll, listBilibiliFeed, fetchBilibiliView, parseBvidFromText, writeCookieFile } from './bilibili.mjs'
 import { listYouTube, fetchYoutubeOEmbed, youtubeIdFromText } from './youtube.mjs'
 import { connectTelegram, parseProxy, findChannel, scanSavedParts, scanIsComplete, sendVideoPart } from './telegram.mjs'
 import { downloadVideo, splitToFit, buildCaption } from './media.mjs'
@@ -149,7 +149,18 @@ async function main() {
       }
       if (c.platform === 'bilibili') {
         try {
-          info.dynamics = await listBilibiliDynamics(c, { cookie: biliCookie })
+          const feed = await listBilibiliFeed(c, { cookie: biliCookie })
+          info.dynamics = feed.posts || []
+          let fromDynamics = 0
+          for (const v of feed.videos || []) {
+            if (!v || !v.id) continue
+            const vv = { ...v, key: v.key || ('bili:' + v.id), creatorId: cid, creatorName: c.name || v.author || cid }
+            if (!info.list.some(x => x.key === vv.key)) { info.list.push(vv); fromDynamics++ }
+          }
+          if (fromDynamics) {
+            info.list.sort((a, b) => (b.publishedTs || 0) - (a.publishedTs || 0))
+            log('[' + cid + '] 从 B站动态补到视频 ' + fromDynamics + ' 条')
+          }
         } catch (e) {
           info.dynamicsError = sanitizeError(e)
           log('[' + cid + '] 动态检查失败：' + info.dynamicsError)

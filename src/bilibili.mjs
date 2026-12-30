@@ -105,6 +105,11 @@ function isPostDynamic(type) {
   return !DYNAMIC_SKIP_PREFIXES.some(p => t === p || t.startsWith(p + '_'))
 }
 
+function isVideoDynamic(type) {
+  const t = String(type || '')
+  return t === 'DYNAMIC_TYPE_AV' || t.startsWith('DYNAMIC_TYPE_AV_')
+}
+
 function dynamicTextOf(item) {
   const d = item?.modules?.module_dynamic || {}
   const parts = [
@@ -143,9 +148,37 @@ function mapDynamic(item) {
   }
 }
 
-// 2026-12-29 用户要求：视频-下载只提醒「今天有没有发B站动态」，不下载动态内容。
-// 用 GitHub Actions 已有的 BILI_COOKIE + WBI 签名请求空间动态；非视频动态才计入。
-export async function listBilibiliDynamics(creator, opts = {}) {
+function mapVideoDynamic(item) {
+  const d = item?.modules?.module_dynamic || {}
+  const archive = d?.major?.archive || {}
+  let bvid = String(archive.bvid || archive.bv_id || '').trim()
+  if (!bvid) {
+    const m = String(item?.basic?.jump_url || '').match(/BV[0-9A-Za-z]{10,}/)
+    if (m) bvid = m[0]
+  }
+  if (!bvid) return null
+  const author = item?.modules?.module_author || {}
+  const sec = Number(author.pub_ts || 0)
+  const publishedTs = Number.isFinite(sec) && sec > 0 ? sec * 1000 : null
+  const title = decodeEntities(String(archive.title || dynamicTextOf(item) || bvid)).replace(/\s+/g, ' ').trim()
+  const durRaw = archive.duration_text ?? archive.duration
+  const durationSec = durRaw != null && durRaw !== '' ? parseDuration(durRaw) : null
+  return {
+    platform: 'bilibili',
+    id: bvid,
+    key: 'bili:' + bvid,
+    title,
+    url: 'https://www.bilibili.com/video/' + bvid + '/',
+    publishedAt: publishedTs ? new Date(publishedTs).toISOString() : null,
+    publishedTs,
+    durationSec,
+  }
+}
+
+// 2026-12-30 用户说明：B站列表为空是正常的（发了之后隐藏），目标是在隐藏前抓下来。
+// 空间动态里除普通动态外，AV 视频动态也作为视频候选（B站列表看不到时兜底）；普通动态仍只统计非视频。
+// 用 GitHub Actions 已有的 BILI_COOKIE + WBI 签名请求空间动态。
+async function fetchBilibiliDynamicItems(creator, opts = {}) {
   const mid = String(creator.mid || creator.id || '').replace(/^bili:/, '').replace(/\D/g, '')
   if (!mid) throw new Error('B 站博主缺少 mid')
   const cookie = normalizeCookie(opts.cookie)
@@ -175,17 +208,40 @@ export async function listBilibiliDynamics(creator, opts = {}) {
         const hint = j.code === -352 ? '（风控，cookie 可能失效）' : (j.code === -101 ? '（需要登录 cookie）' : '')
         throw new Error('B 站动态接口 ' + j.code + '：' + (j.message || '') + hint)
       }
-      const items = Array.isArray(j?.data?.items) ? j.data.items : []
-      return items
-        .filter(it => it && isPostDynamic(it.type))
-        .map(mapDynamic)
-        .filter(it => it.id && it.publishedTs && it.url)
+      return Array.isArray(j?.data?.items) ? j.data.items : []
     } catch (e) {
       lastErr = e
       await sleep(1500 * (attempt + 1))
     }
   }
   throw new Error('读取 B 站动态失败：' + (lastErr && lastErr.message ? lastErr.message : String(lastErr)))
+}
+
+function mapPostDynamics(items) {
+  return items
+    .filter(it => it && isPostDynamic(it.type))
+    .map(mapDynamic)
+    .filter(it => it.id && it.publishedTs && it.url)
+}
+
+function mapVideoDynamics(items) {
+  return items
+    .filter(it => it && isVideoDynamic(it.type))
+    .map(mapVideoDynamic)
+    .filter(it => it && it.id && it.publishedTs)
+}
+
+export async function listBilibiliDynamics(creator, opts = {}) {
+  return mapPostDynamics(await fetchBilibiliDynamicItems(creator, opts))
+}
+
+export async function listBilibiliVideoDynamics(creator, opts = {}) {
+  return mapVideoDynamics(await fetchBilibiliDynamicItems(creator, opts))
+}
+
+export async function listBilibiliFeed(creator, opts = {}) {
+  const items = await fetchBilibiliDynamicItems(creator, opts)
+  return { posts: mapPostDynamics(items), videos: mapVideoDynamics(items) }
 }
 
 export function parseBvidFromText(text) {
@@ -242,7 +298,6 @@ export async function listBilibili(creator, opts = {}) {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const { list } = await listViaWbi(mid, cookie)
-      if (!list.length) throw new Error('B 站列表为空')
       return list
     } catch (e) {
       lastErr = e
