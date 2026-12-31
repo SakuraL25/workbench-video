@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T07:04:51.664Z",
+  "updatedAt": "2026-12-31T07:08:56.337Z",
   "saved": {
     "bili:BV1pXm2zgEr9": {
       "key": "bili:BV1pXm2zgEr9",
@@ -73,10 +73,10 @@
   "failures": {},
   "creators": {
     "bili:263155": {
-      "lastError": null
+      "lastError": "B 站列表失败：B 站列表接口 -352：风控校验失败（B 站风控：cookie 无效或缺失）"
     },
     "bili:453485": {
-      "lastError": null
+      "lastError": "B 站列表失败：B 站列表接口 -352：风控校验失败（B 站风控：cookie 无效或缺失）"
     },
     "bili:21408445": {
       "lastError": "B 站列表失败：B 站列表接口 -352：风控校验失败（B 站风控：cookie 无效或缺失）"
@@ -91,7 +91,7 @@
       "lastError": null
     },
     "bili:101513971": {
-      "lastError": "B 站列表失败：B 站列表接口 -352：风控校验失败（B 站风控：cookie 无效或缺失）"
+      "lastError": null
     },
     "bili:239405659": {
       "lastError": null
