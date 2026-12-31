@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T12:10:51.072Z",
+  "updatedAt": "2026-12-31T12:14:21.804Z",
   "saved": {
     "bili:BV1pXm2zgEr9": {
       "key": "bili:BV1pXm2zgEr9",
@@ -72,9 +72,9 @@
   },
   "failures": {
     "bili:BV1wD2SzLEt7": {
-      "attempts": 2,
+      "attempts": 3,
       "lastError": "yt-dlp 退出码 1：ERROR: [BiliBili] 1wD2SzLEt7: Unable to download webpage: HTTP Error 412: Precondition Failed (caused by <HTTPError 412: Precondition Failed>)",
-      "lastAttemptAt": "2026-12-31T12:10:51.070Z"
+      "lastAttemptAt": "2026-12-31T12:14:21.801Z"
     }
   },
   "creators": {
