@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T06:15:16.282Z",
+  "updatedAt": "2027-01-02T06:19:31.258Z",
   "saved": {
     "bili:BV1pXm2zgEr9": {
       "key": "bili:BV1pXm2zgEr9",
@@ -91,7 +91,7 @@
       "lastError": null
     },
     "bili:26724303": {
-      "lastError": null
+      "lastError": "B 站列表失败：B 站列表接口 -352：风控校验失败（B 站风控：cookie 无效或缺失）"
     },
     "bili:1638189034": {
       "lastError": null
