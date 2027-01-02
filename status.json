@@ -1,0 +1,688 @@
+{
+  "schema": 1,
+  "generatedAt": "2027-01-02T17:22:56.629Z",
+  "date": "2027-01-03",
+  "timezone": "Asia/Shanghai",
+  "channel": {
+    "id": "5964991906",
+    "title": "workbench-video"
+  },
+  "repo": "SakuraL25/workbench-video",
+  "creators": [
+    {
+      "id": "bili:263155",
+      "platform": "bilibili",
+      "name": "树隐",
+      "url": "https://space.bilibili.com/263155/video",
+      "since": "2026-12-27",
+      "checkedAt": "2027-01-02T17:22:48.594Z",
+      "error": null,
+      "today": {
+        "date": "2027-01-03",
+        "posted": 0,
+        "saved": 0,
+        "videos": [],
+        "dynamics": {
+          "posted": 0,
+          "latest": null
+        },
+        "dynamicsError": null
+      },
+      "history": [
+        {
+          "date": "2026-12-28",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2026-12-29",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2026-12-30",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2026-12-31",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-01",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-02",
+          "posted": 1,
+          "saved": 1
+        },
+        {
+          "date": "2027-01-03",
+          "posted": 0,
+          "saved": 0
+        }
+      ],
+      "latest": {
+        "id": "BV1oAmVzeEi2",
+        "title": "金光大道一镜到底",
+        "url": "https://www.bilibili.com/video/BV1oAmVzeEi2/",
+        "publishedAt": "2027-01-02T15:36:49.000Z",
+        "publishedTs": 1798904209000,
+        "durationSec": 459,
+        "saved": true,
+        "telegramUrl": "https://t.me/c/5964991906/8",
+        "telegram": [
+          {
+            "part": 1,
+            "messageId": 8,
+            "url": "https://t.me/c/5964991906/8",
+            "bytes": 32377383
+          }
+        ],
+        "failure": null
+      },
+      "recentSaved": [
+        {
+          "id": "BV1oAmVzeEi2",
+          "title": "金光大道一镜到底",
+          "url": "https://www.bilibili.com/video/BV1oAmVzeEi2/",
+          "publishedAt": "2027-01-02T15:36:49.000Z",
+          "savedAt": "2027-01-02T15:46:31.233Z",
+          "telegramUrl": "https://t.me/c/5964991906/8"
+        },
+        {
+          "id": "BV1pXm2zgEr9",
+          "title": "多头之神能否赐我一个大结果呢",
+          "url": "https://www.bilibili.com/video/BV1pXm2zgEr9/",
+          "publishedAt": "2026-12-16T03:24:40.000Z",
+          "savedAt": "2026-12-27T06:19:19.509Z",
+          "telegramUrl": "https://t.me/c/5964991906/3"
+        }
+      ]
+    },
+    {
+      "id": "bili:453485",
+      "platform": "bilibili",
+      "name": "时间神",
+      "url": "https://space.bilibili.com/453485/video",
+      "since": "2026-12-29",
+      "checkedAt": "2027-01-02T17:22:50.037Z",
+      "error": null,
+      "today": {
+        "date": "2027-01-03",
+        "posted": 0,
+        "saved": 0,
+        "videos": [],
+        "dynamics": {
+          "posted": 0,
+          "latest": null
+        },
+        "dynamicsError": null
+      },
+      "history": [
+        {
+          "date": "2026-12-29",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2026-12-30",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2026-12-31",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-01",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-02",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-03",
+          "posted": 0,
+          "saved": 0
+        }
+      ],
+      "latest": {
+        "id": "BV1d1Wb6qENS",
+        "title": "30分钟下班 2026/11/10",
+        "url": "https://www.bilibili.com/video/BV1d1Wb6qENS/",
+        "publishedAt": "2026-11-09T16:52:23.000Z",
+        "publishedTs": 1794243143000,
+        "durationSec": 7168,
+        "saved": false,
+        "telegramUrl": null,
+        "telegram": [],
+        "failure": null
+      },
+      "recentSaved": []
+    },
+    {
+      "id": "bili:21408445",
+      "platform": "bilibili",
+      "name": "K大",
+      "url": "https://space.bilibili.com/21408445/video",
+      "since": "2026-12-29",
+      "checkedAt": "2027-01-02T17:22:50.869Z",
+      "error": null,
+      "today": {
+        "date": "2027-01-03",
+        "posted": 0,
+        "saved": 0,
+        "videos": [],
+        "dynamics": {
+          "posted": 0,
+          "latest": null
+        },
+        "dynamicsError": null
+      },
+      "history": [
+        {
+          "date": "2026-12-29",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2026-12-30",
+          "posted": 1,
+          "saved": 1
+        },
+        {
+          "date": "2026-12-31",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-01",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-02",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-03",
+          "posted": 0,
+          "saved": 0
+        }
+      ],
+      "latest": {
+        "id": "BV1bc2kzvEgE",
+        "title": "ICT基础概念(5)CE/Void/开盘缺口",
+        "url": "https://www.bilibili.com/video/BV1bc2kzvEgE/",
+        "publishedAt": "2026-12-30T06:25:51.000Z",
+        "publishedTs": 1798611951000,
+        "durationSec": 409,
+        "saved": true,
+        "telegramUrl": "https://t.me/c/5964991906/6",
+        "telegram": [
+          {
+            "part": 1,
+            "messageId": 6,
+            "url": "https://t.me/c/5964991906/6",
+            "bytes": 27140815
+          }
+        ],
+        "failure": null
+      },
+      "recentSaved": [
+        {
+          "id": "BV1bc2kzvEgE",
+          "title": "ICT基础概念(5)CE/Void/开盘缺口",
+          "url": "https://www.bilibili.com/video/BV1bc2kzvEgE/",
+          "publishedAt": "2026-12-30T06:25:51.000Z",
+          "savedAt": "2026-12-30T09:14:25.925Z",
+          "telegramUrl": "https://t.me/c/5964991906/6"
+        }
+      ]
+    },
+    {
+      "id": "bili:3707042982267844",
+      "platform": "bilibili",
+      "name": "闲神",
+      "url": "https://space.bilibili.com/3707042982267844/video",
+      "since": "2026-12-29",
+      "checkedAt": "2027-01-02T17:22:51.664Z",
+      "error": null,
+      "today": {
+        "date": "2027-01-03",
+        "posted": 0,
+        "saved": 0,
+        "videos": [],
+        "dynamics": {
+          "posted": 0,
+          "latest": null
+        },
+        "dynamicsError": null
+      },
+      "history": [
+        {
+          "date": "2026-12-29",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2026-12-30",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2026-12-31",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-01",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-02",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-03",
+          "posted": 0,
+          "saved": 0
+        }
+      ],
+      "latest": {
+        "id": "BV1MrnR6xEus",
+        "title": "全套ict量化流程简析",
+        "url": "https://www.bilibili.com/video/BV1MrnR6xEus/",
+        "publishedAt": "2026-10-26T10:51:21.000Z",
+        "publishedTs": 1793011881000,
+        "durationSec": 1742,
+        "saved": false,
+        "telegramUrl": null,
+        "telegram": [],
+        "failure": null
+      },
+      "recentSaved": []
+    },
+    {
+      "id": "bili:26724303",
+      "platform": "bilibili",
+      "name": "白天帝",
+      "url": "https://space.bilibili.com/26724303/video",
+      "since": "2026-12-29",
+      "checkedAt": "2027-01-02T17:22:52.275Z",
+      "error": null,
+      "today": {
+        "date": "2027-01-03",
+        "posted": 0,
+        "saved": 0,
+        "videos": [],
+        "dynamics": {
+          "posted": 0,
+          "latest": null
+        },
+        "dynamicsError": null
+      },
+      "history": [
+        {
+          "date": "2026-12-29",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2026-12-30",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2026-12-31",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-01",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-02",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-03",
+          "posted": 0,
+          "saved": 0
+        }
+      ],
+      "latest": {
+        "id": "BV1BsoYBeEf6",
+        "title": "别多动症了！挑确定性的行情去做！",
+        "url": "https://www.bilibili.com/video/BV1BsoYBeEf6/",
+        "publishedAt": "2026-04-23T09:36:14.000Z",
+        "publishedTs": 1776936974000,
+        "durationSec": 609,
+        "saved": false,
+        "telegramUrl": null,
+        "telegram": [],
+        "failure": null
+      },
+      "recentSaved": []
+    },
+    {
+      "id": "bili:1638189034",
+      "platform": "bilibili",
+      "name": "蒋校",
+      "url": "https://space.bilibili.com/1638189034/video",
+      "since": "2026-12-29",
+      "checkedAt": "2027-01-02T17:22:52.892Z",
+      "error": null,
+      "today": {
+        "date": "2027-01-03",
+        "posted": 0,
+        "saved": 0,
+        "videos": [],
+        "dynamics": {
+          "posted": 0,
+          "latest": null
+        },
+        "dynamicsError": null
+      },
+      "history": [
+        {
+          "date": "2026-12-29",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2026-12-30",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2026-12-31",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-01",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-02",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-03",
+          "posted": 0,
+          "saved": 0
+        }
+      ],
+      "latest": null,
+      "recentSaved": []
+    },
+    {
+      "id": "bili:101513971",
+      "platform": "bilibili",
+      "name": "z神",
+      "url": "https://space.bilibili.com/101513971/video",
+      "since": "2026-12-30",
+      "checkedAt": "2027-01-02T17:22:53.484Z",
+      "error": null,
+      "today": {
+        "date": "2027-01-03",
+        "posted": 0,
+        "saved": 0,
+        "videos": [],
+        "dynamics": {
+          "posted": 0,
+          "latest": null
+        },
+        "dynamicsError": null
+      },
+      "history": [
+        {
+          "date": "2026-12-30",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2026-12-31",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-01",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-02",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-03",
+          "posted": 0,
+          "saved": 0
+        }
+      ],
+      "latest": {
+        "id": "BV1MTkbzJENZ",
+        "title": "近况2",
+        "url": "https://www.bilibili.com/video/BV1MTkbzJENZ/",
+        "publishedAt": "2026-12-04T20:03:18.000Z",
+        "publishedTs": 1796414598000,
+        "durationSec": 134,
+        "saved": false,
+        "telegramUrl": null,
+        "telegram": [],
+        "failure": null
+      },
+      "recentSaved": []
+    },
+    {
+      "id": "bili:239405659",
+      "platform": "bilibili",
+      "name": "孟哥",
+      "url": "https://space.bilibili.com/239405659/video",
+      "since": "2026-12-30",
+      "checkedAt": "2027-01-02T17:22:54.110Z",
+      "error": null,
+      "today": {
+        "date": "2027-01-03",
+        "posted": 0,
+        "saved": 0,
+        "videos": [],
+        "dynamics": {
+          "posted": 0,
+          "latest": null
+        },
+        "dynamicsError": null
+      },
+      "history": [
+        {
+          "date": "2026-12-30",
+          "posted": 1,
+          "saved": 1
+        },
+        {
+          "date": "2026-12-31",
+          "posted": 1,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-01",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-02",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-03",
+          "posted": 0,
+          "saved": 0
+        }
+      ],
+      "latest": {
+        "id": "BV1wD2SzLEt7",
+        "title": "凯利公式——市场中活下去的法宝",
+        "url": "https://www.bilibili.com/video/BV1wD2SzLEt7/",
+        "publishedAt": "2026-12-31T12:05:00.000Z",
+        "publishedTs": 1798718700000,
+        "durationSec": 476,
+        "saved": false,
+        "telegramUrl": null,
+        "telegram": [],
+        "failure": {
+          "attempts": 5,
+          "lastError": "yt-dlp 退出码 1：ERROR: [BiliBili] 1wD2SzLEt7: Unable to download webpage: HTTP Error 412: Precondition Failed (caused by <HTTPError 412: Precondition Failed>)",
+          "lastAttemptAt": "2026-12-31T12:22:18.232Z"
+        }
+      },
+      "recentSaved": [
+        {
+          "id": "BV1782yzWEHm",
+          "title": "5分钟讲清楚-什么是吸收",
+          "url": "https://www.bilibili.com/video/BV1782yzWEHm/",
+          "publishedAt": "2026-12-30T12:05:00.000Z",
+          "savedAt": "2026-12-30T12:15:08.375Z",
+          "telegramUrl": "https://t.me/c/5964991906/7"
+        }
+      ]
+    },
+    {
+      "id": "bili:39903717",
+      "platform": "bilibili",
+      "name": "猫大",
+      "url": "https://space.bilibili.com/39903717/video",
+      "since": "2026-12-30",
+      "checkedAt": "2027-01-02T17:22:54.975Z",
+      "error": null,
+      "today": {
+        "date": "2027-01-03",
+        "posted": 0,
+        "saved": 0,
+        "videos": [],
+        "dynamics": {
+          "posted": 0,
+          "latest": null
+        },
+        "dynamicsError": null
+      },
+      "history": [
+        {
+          "date": "2026-12-30",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2026-12-31",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-01",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-02",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-03",
+          "posted": 0,
+          "saved": 0
+        }
+      ],
+      "latest": {
+        "id": "BV1aBDUBEEj8",
+        "title": "锻刀大赛第三期(奖品由lucky提供)",
+        "url": "https://www.bilibili.com/video/BV1aBDUBEEj8/",
+        "publishedAt": "2026-04-11T21:56:19.000Z",
+        "publishedTs": 1775944579000,
+        "durationSec": 25266,
+        "saved": false,
+        "telegramUrl": null,
+        "telegram": [],
+        "failure": null
+      },
+      "recentSaved": []
+    },
+    {
+      "id": "bili:77217702",
+      "platform": "bilibili",
+      "name": "温温",
+      "url": "https://space.bilibili.com/77217702/video",
+      "since": "2027-01-02",
+      "checkedAt": "2027-01-02T17:22:55.746Z",
+      "error": null,
+      "today": {
+        "date": "2027-01-03",
+        "posted": 0,
+        "saved": 0,
+        "videos": [],
+        "dynamics": {
+          "posted": 0,
+          "latest": null
+        },
+        "dynamicsError": null
+      },
+      "history": [
+        {
+          "date": "2027-01-02",
+          "posted": 0,
+          "saved": 0
+        },
+        {
+          "date": "2027-01-03",
+          "posted": 0,
+          "saved": 0
+        }
+      ],
+      "latest": {
+        "id": "BV1U52NzcEmg",
+        "title": "华尔街究竟在交易什么？从宏观数据到美联储加息预期",
+        "url": "https://www.bilibili.com/video/BV1U52NzcEmg/",
+        "publishedAt": "2026-12-29T03:44:32.000Z",
+        "publishedTs": 1798515872000,
+        "durationSec": 1465,
+        "saved": false,
+        "telegramUrl": null,
+        "telegram": [],
+        "failure": null
+      },
+      "recentSaved": []
+    }
+  ],
+  "backfill": [],
+  "run": {
+    "savedThisRun": 0,
+    "backfillSavedThisRun": 0,
+    "concurrency": 1,
+    "startedAt": "2027-01-02T17:22:48.594Z",
+    "finishedAt": "2027-01-02T17:22:56.629Z"
+  },
+  "totals": {
+    "saved": 4,
+    "failures": 1
+  },
+  "error": null
+}
