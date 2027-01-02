@@ -79,6 +79,15 @@
       "url": "https://space.bilibili.com/39903717/video",
       "since": "2026-12-30",
       "enabled": true
+    },
+    {
+      "id": "bili:77217702",
+      "platform": "bilibili",
+      "name": "温温",
+      "mid": "77217702",
+      "url": "https://space.bilibili.com/77217702/video",
+      "since": "2027-01-02",
+      "enabled": true
     }
   ]
 }
