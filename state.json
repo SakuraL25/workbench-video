@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T15:42:22.001Z",
+  "updatedAt": "2027-01-02T15:46:31.239Z",
   "saved": {
     "bili:BV1pXm2zgEr9": {
       "key": "bili:BV1pXm2zgEr9",
@@ -68,6 +68,28 @@
           "bytes": 28720229
         }
       ]
+    },
+    "bili:BV1oAmVzeEi2": {
+      "key": "bili:BV1oAmVzeEi2",
+      "platform": "bilibili",
+      "id": "BV1oAmVzeEi2",
+      "title": "金光大道一镜到底",
+      "url": "https://www.bilibili.com/video/BV1oAmVzeEi2/",
+      "creatorId": "bili:263155",
+      "creatorName": "树隐",
+      "publishedAt": "2027-01-02T15:36:49.000Z",
+      "publishedTs": 1798904209000,
+      "durationSec": 459,
+      "savedAt": "2027-01-02T15:46:31.233Z",
+      "bytes": 32377383,
+      "telegram": [
+        {
+          "part": 1,
+          "messageId": 8,
+          "url": "https://t.me/c/5964991906/8",
+          "bytes": 32377383
+        }
+      ]
     }
   },
   "failures": {
@@ -75,11 +97,6 @@
       "attempts": 5,
       "lastError": "yt-dlp 退出码 1：ERROR: [BiliBili] 1wD2SzLEt7: Unable to download webpage: HTTP Error 412: Precondition Failed (caused by <HTTPError 412: Precondition Failed>)",
       "lastAttemptAt": "2026-12-31T12:22:18.232Z"
-    },
-    "bili:BV1oAmVzeEi2": {
-      "attempts": 1,
-      "lastError": "yt-dlp 退出码 1：ERROR: [download] Got error: _ssl.c:994: The handshake operation timed out. Giving up after 5 retries",
-      "lastAttemptAt": "2027-01-02T15:42:21.997Z"
     }
   },
   "creators": {
